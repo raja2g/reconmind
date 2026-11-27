@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets and local state: never commit these
+.env
+*.db
+*.db-journal
+*.sqlite
+logs/*
+!logs/.gitkeep
+
+# Generated vector indexes and caches
+chroma/
+.cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,19 @@
+# SAP document type to business role, per company code.
+# Roles: LEASING, INVOICE, CREDIT, ADJUSTMENT, GOODSRECEIPT.
+# AB is the leasing posting (negative amount); invoice-side postings are positive.
+doctypes:
+  - { company_code: "1001", doc_type: "AB", role: "LEASING" }
+  - { company_code: "1001", doc_type: "KR", role: "INVOICE" }
+  - { company_code: "1001", doc_type: "KG", role: "CREDIT" }
+
+  - { company_code: "1002", doc_type: "AB", role: "LEASING" }
+  - { company_code: "1002", doc_type: "KR", role: "INVOICE" }
+  - { company_code: "1002", doc_type: "KA", role: "CREDIT" }
+  - { company_code: "1002", doc_type: "SA", role: "ADJUSTMENT" }
+
+  - { company_code: "1003", doc_type: "AB", role: "LEASING" }
+  - { company_code: "1003", doc_type: "RE", role: "INVOICE" }
+  - { company_code: "1003", doc_type: "WE", role: "GOODSRECEIPT" }
+
+  - { company_code: "1004", doc_type: "AB", role: "LEASING" }
+  - { company_code: "1004", doc_type: "KR", role: "INVOICE" }

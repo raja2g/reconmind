@@ -1,0 +1,17 @@
+# Which company code and GL account pairs are reconciled, and which column of the
+# SAP export holds the amount for each. Pairs not listed here are stored but never
+# matched (OUT_OF_SCOPE). All codes are fictional demo data.
+# Quote company codes so YAML does not turn 0004-style values into numbers.
+matrix:
+  - company_code: "1001"
+    gl_account: "26001000"
+    amount_column: "Amount in Local Currency"
+  - company_code: "1002"
+    gl_account: "26001000"
+    amount_column: "Amount in Local Currency"
+  - company_code: "1003"
+    gl_account: "26001000"
+    amount_column: "Amount in Document Currency"
+  - company_code: "1004"
+    gl_account: "26002000"
+    amount_column: "Amount in Local Currency"

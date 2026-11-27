@@ -1,0 +1,9 @@
+# Decimal places per currency. Amounts are stored as integer minor units, so
+# 1,234.56 EUR is 123456 (exponent 2) and 5,000 JPY is 5000 (exponent 0).
+currencies:
+  - { currency: "EUR", exponent: 2 }
+  - { currency: "USD", exponent: 2 }
+  - { currency: "INR", exponent: 2 }
+  - { currency: "DKK", exponent: 2 }
+  - { currency: "JPY", exponent: 0 }
+  - { currency: "KWD", exponent: 3 }

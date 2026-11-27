@@ -1,0 +1,20 @@
+# Named business parameters. Values are stored as text and converted when read.
+params:
+  - key: duplicate_policy
+    value: flag_and_exclude
+    description: "flag_and_exclude = repeat rows are stored and counted but not reconciled; treat_as_new = reconcile them again (demo only, double-counts)"
+  - key: netting_max_lines_per_side
+    value: 8
+    description: "Largest AB or KR side the netting search will try"
+  - key: require_text_corroboration
+    value: true
+    description: "Cross-assignment exact matches auto-clear only if the Text supports the link"
+  - key: loop_cap
+    value: 2
+    description: "Maximum SME 'Request more information' rounds per exception"
+  - key: confidence_threshold
+    value: 0.90
+    description: "Used to order the SME queue and to evaluate calibration; the AI never auto-concludes"
+  - key: prompt_version
+    value: v1.0
+    description: "Written to agent_runs on every call"
