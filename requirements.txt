@@ -1,3 +1,4 @@
 # Runtime dependencies. Add a line here only when a step first needs the package.
 python-dotenv>=1.0
 PyYAML>=6.0
+openpyxl>=3.1

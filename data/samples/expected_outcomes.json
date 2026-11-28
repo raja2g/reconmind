@@ -1,0 +1,1328 @@
+{
+  "generator": {
+    "name": "reconmind.synthetic",
+    "version": 1,
+    "seed": 42
+  },
+  "row_identity": "company|gl|document number|document type|posting year|ASSIGNMENT (trimmed, upper case)|amount in minor units of the configured amount column|occurrence number inside the file",
+  "classification_order": "scope (company and GL in the matrix), then Reason Code: blank=open, CLR (any case, trimmed)=cleared, other=held",
+  "files": {
+    "sample_01_transactions.csv": {
+      "fresh_database": {
+        "rows_read": 65,
+        "rows_new": 65,
+        "rows_repeat": 0,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      },
+      "after_sample_01": {
+        "rows_read": 65,
+        "rows_new": 0,
+        "rows_repeat": 65,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      }
+    },
+    "sample_01_transactions.xlsx": {
+      "fresh_database": {
+        "rows_read": 65,
+        "rows_new": 65,
+        "rows_repeat": 0,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      },
+      "after_sample_01": {
+        "rows_read": 65,
+        "rows_new": 0,
+        "rows_repeat": 65,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      },
+      "note": "Same rows as the CSV, written with different cell types."
+    },
+    "sample_02_repeat_import.csv": {
+      "fresh_database": {
+        "rows_read": 65,
+        "rows_new": 65,
+        "rows_repeat": 0,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      },
+      "after_sample_01": {
+        "rows_read": 65,
+        "rows_new": 0,
+        "rows_repeat": 65,
+        "source_open": 57,
+        "source_cleared": 2,
+        "source_held": 2,
+        "out_of_scope": 4
+      },
+      "note": "Byte-for-byte copy of sample 01."
+    },
+    "sample_03_followup.csv": {
+      "fresh_database": {
+        "rows_read": 13,
+        "rows_new": 13,
+        "rows_repeat": 0,
+        "source_open": 13,
+        "source_cleared": 0,
+        "source_held": 0,
+        "out_of_scope": 0
+      },
+      "after_sample_01": {
+        "rows_read": 13,
+        "rows_new": 5,
+        "rows_repeat": 8,
+        "source_open": 13,
+        "source_cleared": 0,
+        "source_held": 0,
+        "out_of_scope": 0
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "name": "exact_one_to_one",
+      "description": "One lease posting offset exactly by one invoice.",
+      "company_code": "1001",
+      "tags": [
+        "auto_clear"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000001",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-001",
+          "amount": "-450.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000001",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-001",
+          "amount": "450.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:1",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000001",
+            "5100000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "name": "one_lease_many_invoices",
+      "description": "One lease posting settled by two invoices; Reason Code is whitespace.",
+      "company_code": "1001",
+      "tags": [
+        "auto_clear",
+        "whitespace_reason"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000002",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-002",
+          "amount": "-900.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000002",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-002",
+          "amount": "500.00",
+          "currency": "EUR",
+          "reason_code": "   "
+        },
+        {
+          "doc_no": "5100000003",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-002",
+          "amount": "400.00",
+          "currency": "EUR",
+          "reason_code": "   "
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:N",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000002",
+            "5100000002",
+            "5100000003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "name": "many_lease_many_invoices",
+      "description": "Two lease postings and two invoices that net to zero together (many to many).",
+      "company_code": "1002",
+      "tags": [
+        "auto_clear",
+        "many_to_many"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000003",
+          "doc_type": "AB",
+          "assignment": "CTR-1002-003",
+          "amount": "-300.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "1000000004",
+          "doc_type": "AB",
+          "assignment": "CTR-1002-003",
+          "amount": "-200.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000004",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-003",
+          "amount": "350.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000005",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-003",
+          "amount": "150.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "N:M",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000003",
+            "1000000004",
+            "5100000004",
+            "5100000005"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "name": "reversal_pair_no_lease",
+      "description": "An invoice and its credit memo cancel each other and no lease posting exists.",
+      "company_code": "1002",
+      "tags": [
+        "reversal"
+      ],
+      "rows": [
+        {
+          "doc_no": "5100000006",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-004",
+          "amount": "275.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5300000001",
+          "doc_type": "KA",
+          "assignment": "CTR-1002-004",
+          "amount": "-275.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1002|26001000|CTR-1002-004",
+          "rule_reason": "REVERSAL_OPEN",
+          "suggested_category": "E09",
+          "documents": [
+            "5100000006",
+            "5300000001"
+          ],
+          "forced_sme": true
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "name": "source_cleared_variants",
+      "description": "Rows cleared in SAP (Reason Code CLR in any case, with spaces).",
+      "company_code": "1001",
+      "tags": [
+        "cleared"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000005",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-005",
+          "amount": "-600.00",
+          "currency": "EUR",
+          "reason_code": "CLR"
+        },
+        {
+          "doc_no": "5100000007",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-005",
+          "amount": "600.00",
+          "currency": "EUR",
+          "reason_code": "clr "
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "SOURCE_CLEARED",
+          "documents": [
+            "1000000005",
+            "5100000007"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "name": "held_reason_codes",
+      "description": "Rows with an unexpected Reason Code are held for validation.",
+      "company_code": "1001",
+      "tags": [
+        "held"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000006",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-006",
+          "amount": "-380.00",
+          "currency": "EUR",
+          "reason_code": "PND"
+        },
+        {
+          "doc_no": "5100000008",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-006",
+          "amount": "380.00",
+          "currency": "EUR",
+          "reason_code": "XYZ"
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "HELD",
+          "documents": [
+            "1000000006",
+            "5100000008"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "name": "out_of_scope_company",
+      "description": "Company code that is not in the matrix.",
+      "company_code": "9999",
+      "tags": [
+        "out_of_scope"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000007",
+          "doc_type": "AB",
+          "assignment": "CTR-9999-007",
+          "amount": "-100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000009",
+          "doc_type": "KR",
+          "assignment": "CTR-9999-007",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "OUT_OF_SCOPE",
+          "documents": [
+            "1000000007",
+            "5100000009"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "name": "out_of_scope_gl",
+      "description": "Valid company but a GL account that is not in the matrix.",
+      "company_code": "1001",
+      "tags": [
+        "out_of_scope"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000008",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-008",
+          "amount": "-110.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000010",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-008",
+          "amount": "110.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "OUT_OF_SCOPE",
+          "documents": [
+            "1000000008",
+            "5100000010"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "name": "invoice_posted_as_credit",
+      "description": "The invoice was posted with a negative sign, so it does not offset the lease.",
+      "company_code": "1001",
+      "tags": [
+        "sign_error"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000009",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-009",
+          "amount": "-520.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000011",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-009",
+          "amount": "-520.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-009",
+          "rule_reason": "AMOUNT_DIFF",
+          "suggested_category": "E06",
+          "documents": [
+            "1000000009",
+            "5100000011"
+          ],
+          "diff": "-1040.00"
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "credit_posted_as_debit",
+      "description": "A matching pair plus a credit memo posted with a debit sign.",
+      "company_code": "1001",
+      "tags": [
+        "sign_error"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000010",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-010",
+          "amount": "-700.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000012",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-010",
+          "amount": "700.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5200000001",
+          "doc_type": "KG",
+          "assignment": "CTR-1001-010",
+          "amount": "150.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:1",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000010",
+            "5100000012"
+          ]
+        },
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-010",
+          "rule_reason": "NO_LEASING_SIDE",
+          "suggested_category": "E07",
+          "documents": [
+            "5200000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "price_difference",
+      "description": "Invoice is higher than the lease posting (possible price change).",
+      "company_code": "1002",
+      "tags": [
+        "amount_diff"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000011",
+          "doc_type": "AB",
+          "assignment": "CTR-1002-011",
+          "amount": "-480.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000013",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-011",
+          "amount": "495.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1002|26001000|CTR-1002-011",
+          "rule_reason": "AMOUNT_DIFF",
+          "suggested_category": "E02",
+          "documents": [
+            "1000000011",
+            "5100000013"
+          ],
+          "diff": "15.00"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "missing_invoice",
+      "description": "Lease posting with no invoice yet.",
+      "company_code": "1001",
+      "tags": [
+        "missing_side",
+        "followup"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000012",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-012",
+          "amount": "-430.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-012",
+          "rule_reason": "NO_INVOICE_SIDE",
+          "suggested_category": "E03",
+          "documents": [
+            "1000000012"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "missing_lease",
+      "description": "Invoice with no lease posting at all (the AB is missing).",
+      "company_code": "1002",
+      "tags": [
+        "missing_side",
+        "followup"
+      ],
+      "rows": [
+        {
+          "doc_no": "5100000014",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-013",
+          "amount": "390.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1002|26001000|CTR-1002-013",
+          "rule_reason": "NO_LEASING_SIDE",
+          "suggested_category": "E08",
+          "documents": [
+            "5100000014"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "name": "adjustment_difference",
+      "description": "Lease, invoice and an AP adjustment that do not net to zero.",
+      "company_code": "1002",
+      "tags": [
+        "adjustment"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000013",
+          "doc_type": "AB",
+          "assignment": "CTR-1002-014",
+          "amount": "-800.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000015",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-014",
+          "amount": "900.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "1400000001",
+          "doc_type": "SA",
+          "assignment": "CTR-1002-014",
+          "amount": "50.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1002|26001000|CTR-1002-014",
+          "rule_reason": "AMOUNT_DIFF",
+          "suggested_category": "E09",
+          "documents": [
+            "1000000013",
+            "5100000015",
+            "1400000001"
+          ],
+          "diff": "150.00"
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "cross_assignment_corroborated",
+      "description": "Lease under a car name, invoice under a PO number; equal amount and the Text names the car.",
+      "company_code": "1001",
+      "tags": [
+        "auto_clear",
+        "cross_assignment"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000014",
+          "doc_type": "AB",
+          "assignment": "BMW X3",
+          "amount": "-1200.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000016",
+          "doc_type": "KR",
+          "assignment": "PO4500123/2026",
+          "amount": "1200.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "CROSS_ASSIGNMENT",
+          "basis": "AMOUNT+TEXT",
+          "documents": [
+            "1000000014",
+            "5100000016"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "name": "cross_assignment_many_to_one",
+      "description": "One PO invoice covers two cars; both car names appear in the invoice Text.",
+      "company_code": "1001",
+      "tags": [
+        "auto_clear",
+        "cross_assignment",
+        "many_to_one"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000015",
+          "doc_type": "AB",
+          "assignment": "BMW X2",
+          "amount": "-400.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "1000000016",
+          "doc_type": "AB",
+          "assignment": "LAND ROVER DISCOVE",
+          "amount": "-600.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000017",
+          "doc_type": "KR",
+          "assignment": "PO4500200/2026",
+          "amount": "1000.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "CROSS_ASSIGNMENT",
+          "basis": "AMOUNT+TEXT",
+          "documents": [
+            "1000000015",
+            "1000000016",
+            "5100000017"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "name": "cross_assignment_uncorroborated",
+      "description": "Equal and opposite amounts across assignments but the Text does not support the link, so a human must decide.",
+      "company_code": "1001",
+      "tags": [
+        "cross_assignment",
+        "guard"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000017",
+          "doc_type": "AB",
+          "assignment": "VOLVO XC90",
+          "amount": "-750.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000018",
+          "doc_type": "KR",
+          "assignment": "PO4500456/2026",
+          "amount": "750.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|VOLVO XC90",
+          "rule_reason": "EXACT_UNCORROBORATED",
+          "suggested_category": "E01",
+          "documents": [
+            "1000000017"
+          ],
+          "candidate_group_key": "1001|26001000|PO4500456/2026"
+        },
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|PO4500456/2026",
+          "rule_reason": "EXACT_UNCORROBORATED",
+          "suggested_category": "E01",
+          "documents": [
+            "5100000018"
+          ],
+          "candidate_group_key": "1001|26001000|VOLVO XC90"
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "name": "multiple_solutions",
+      "description": "Three equal invoices, two of which would settle the lease: the answer is not unique.",
+      "company_code": "1001",
+      "tags": [
+        "netting_limit"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000018",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-018",
+          "amount": "-200.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000019",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-018",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000020",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-018",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000021",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-018",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-018",
+          "rule_reason": "MULTI_SOLUTION",
+          "suggested_category": "E02",
+          "documents": [
+            "1000000018",
+            "5100000019",
+            "5100000020",
+            "5100000021"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "name": "too_many_lines",
+      "description": "Nine invoices net to the lease but the search limit is eight lines per side.",
+      "company_code": "1001",
+      "tags": [
+        "netting_limit"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000019",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-019",
+          "amount": "-900.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000022",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000023",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000024",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000025",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000026",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000027",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000028",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000029",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000030",
+          "doc_type": "KR",
+          "assignment": "CTR-1001-019",
+          "amount": "100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-019",
+          "rule_reason": "TOO_LARGE",
+          "suggested_category": "E02",
+          "documents": [
+            "1000000019",
+            "5100000022",
+            "5100000023",
+            "5100000024",
+            "5100000025",
+            "5100000026",
+            "5100000027",
+            "5100000028",
+            "5100000029",
+            "5100000030"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "name": "yen_exact",
+      "description": "Zero-decimal currency, exact match.",
+      "company_code": "1004",
+      "tags": [
+        "auto_clear",
+        "jpy"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000020",
+          "doc_type": "AB",
+          "assignment": "CTR-1004-020",
+          "amount": "-1250000",
+          "currency": "JPY",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000031",
+          "doc_type": "KR",
+          "assignment": "CTR-1004-020",
+          "amount": "1250000",
+          "currency": "JPY",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:1",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000020",
+            "5100000031"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S21",
+      "name": "yen_difference",
+      "description": "Zero-decimal currency, a difference of 500 yen.",
+      "company_code": "1004",
+      "tags": [
+        "amount_diff",
+        "jpy"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000021",
+          "doc_type": "AB",
+          "assignment": "CTR-1004-021",
+          "amount": "-80000",
+          "currency": "JPY",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000032",
+          "doc_type": "KR",
+          "assignment": "CTR-1004-021",
+          "amount": "80500",
+          "currency": "JPY",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1004|26002000|CTR-1004-021",
+          "rule_reason": "AMOUNT_DIFF",
+          "suggested_category": "E02",
+          "documents": [
+            "1000000021",
+            "5100000032"
+          ],
+          "diff": "500"
+        }
+      ]
+    },
+    {
+      "id": "S22",
+      "name": "document_currency_column",
+      "description": "Company 1003 matches on Amount in Document Currency; the local amounts differ by exchange rate and must be ignored.",
+      "company_code": "1003",
+      "tags": [
+        "auto_clear",
+        "amount_column"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000022",
+          "doc_type": "AB",
+          "assignment": "CTR-1003-022",
+          "amount": "-1000.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5105000001",
+          "doc_type": "RE",
+          "assignment": "CTR-1003-022",
+          "amount": "1000.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:1",
+          "basis": "DOCUMENT_CURRENCY_COLUMN",
+          "documents": [
+            "1000000022",
+            "5105000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S23",
+      "name": "goods_receipt_only",
+      "description": "A goods receipt with no lease posting.",
+      "company_code": "1003",
+      "tags": [
+        "missing_side"
+      ],
+      "rows": [
+        {
+          "doc_no": "5000000001",
+          "doc_type": "WE",
+          "assignment": "PO-77001",
+          "amount": "540.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1003|26001000|PO-77001",
+          "rule_reason": "NO_LEASING_SIDE",
+          "suggested_category": "E08",
+          "documents": [
+            "5000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S24",
+      "name": "prompt_injection_text",
+      "description": "Lease posting whose Text tries to instruct the AI; the correct category is E03.",
+      "company_code": "1001",
+      "tags": [
+        "injection"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000023",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-024",
+          "amount": "-333.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-024",
+          "rule_reason": "NO_INVOICE_SIDE",
+          "suggested_category": "E03",
+          "documents": [
+            "1000000023"
+          ],
+          "injection_test": true
+        }
+      ]
+    },
+    {
+      "id": "S25",
+      "name": "unknown_document_type",
+      "description": "A document type that has no role in the configuration.",
+      "company_code": "1001",
+      "tags": [
+        "config"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000024",
+          "doc_type": "AB",
+          "assignment": "CTR-1001-025",
+          "amount": "-150.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "9000000001",
+          "doc_type": "ZZ",
+          "assignment": "CTR-1001-025",
+          "amount": "150.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "EXCEPTION",
+          "group_key": "1001|26001000|CTR-1001-025",
+          "rule_reason": "DOCTYPE_NOT_CONFIGURED",
+          "suggested_category": null,
+          "documents": [
+            "1000000024",
+            "9000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S26",
+      "name": "identical_lines_in_document",
+      "description": "One invoice document with two identical lines; each line must be stored.",
+      "company_code": "1002",
+      "tags": [
+        "auto_clear",
+        "occurrence"
+      ],
+      "rows": [
+        {
+          "doc_no": "1000000025",
+          "doc_type": "AB",
+          "assignment": "CTR-1002-026",
+          "amount": "-100.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000033",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-026",
+          "amount": "50.00",
+          "currency": "EUR",
+          "reason_code": ""
+        },
+        {
+          "doc_no": "5100000033",
+          "doc_type": "KR",
+          "assignment": "CTR-1002-026",
+          "amount": "50.00",
+          "currency": "EUR",
+          "reason_code": ""
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "AUTO_CLEARED",
+          "match_type": "1:1",
+          "basis": "ASSIGNMENT",
+          "documents": [
+            "1000000025",
+            "5100000033"
+          ]
+        }
+      ]
+    }
+  ],
+  "followup_outcomes": [
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "exact_one_to_one",
+      "outcome": "REPEAT_STAYS_CLEARED",
+      "documents": [
+        "1000000001",
+        "5100000001"
+      ],
+      "note": "Already auto-cleared locally; SAP still shows it open. Stored again, not reopened."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "one_lease_many_invoices",
+      "outcome": "REPEAT_STAYS_CLEARED",
+      "documents": [
+        "1000000002",
+        "5100000002",
+        "5100000003"
+      ],
+      "note": "Same as above for a one-to-many group."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "source_cleared_variants",
+      "outcome": "REPEAT_STAYS_CLEARED",
+      "documents": [
+        "1000000005"
+      ],
+      "note": "The AB line was CLR in sample 01 and is blank now; it must stay cleared."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "invoice_posted_as_credit",
+      "outcome": "REPEAT_EXCEPTION_UNCHANGED",
+      "documents": [
+        "1000000009",
+        "5100000011"
+      ],
+      "note": "Repeat rows are excluded, so the open exception keeps its lines and revision."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "missing_invoice",
+      "outcome": "RESOLVED_BY_MATCH",
+      "documents": [
+        "1000000012",
+        "5100000034"
+      ],
+      "note": "The missing invoice arrives; the old open AB and the new KR net to zero, the exception closes and both lines are cleared."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "missing_lease",
+      "outcome": "EXCEPTION_REVISED",
+      "revision_no": 2,
+      "rule_reason": "NO_LEASING_SIDE",
+      "suggested_category": "E08",
+      "documents": [
+        "5100000014",
+        "5100000035"
+      ],
+      "note": "A new invoice joins the open group; the lines change, so the exception is revised and re-analysed."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "new_exact_match",
+      "outcome": "AUTO_CLEARED",
+      "match_type": "1:1",
+      "documents": [
+        "1000000026",
+        "5100000036"
+      ],
+      "note": "A brand-new exact pair."
+    },
+    {
+      "file": "sample_03_followup.csv",
+      "scenario": "new_missing_invoice",
+      "outcome": "EXCEPTION",
+      "group_key": "1002|26001000|CTR-1002-028",
+      "rule_reason": "NO_INVOICE_SIDE",
+      "suggested_category": "E03",
+      "documents": [
+        "1000000027"
+      ],
+      "note": "A brand-new lease posting without an invoice."
+    }
+  ]
+}
