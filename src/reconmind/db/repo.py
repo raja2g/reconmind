@@ -107,6 +107,19 @@ def get_currency_exponent(conn: sqlite3.Connection, currency: object) -> int:
     return int(row["exponent"])
 
 
+def get_currency_exponents(conn: sqlite3.Connection) -> dict[str, int]:
+    """Return the decimal places of every configured currency.
+
+    Args:
+        conn: An open connection.
+
+    Returns:
+        Dictionary such as ``{"EUR": 2, "JPY": 0}``.
+    """
+    rows = conn.execute("SELECT currency, exponent FROM config_currency").fetchall()
+    return {r["currency"]: int(r["exponent"]) for r in rows}
+
+
 def get_param(conn: sqlite3.Connection, key: str) -> str:
     """Return a configuration parameter as text.
 

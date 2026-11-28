@@ -35,7 +35,7 @@ def test_seed_loads_every_file():
     conn = connect(":memory:")
     init_db(conn)
     counts = seed_config(conn, REAL_CONFIG)
-    assert counts == {"matrix": 4, "doctypes": 12, "currencies": 6, "params": 6}
+    assert counts == {"matrix": 4, "doctypes": 12, "currencies": 6, "params": 8}
 
 
 def test_seeding_twice_creates_no_duplicates():
@@ -124,3 +124,12 @@ def test_typed_parameters():
         repo.get_param(conn, "nope")
     with pytest.raises(repo.ConfigLookupError):
         repo.get_int_param(conn, "prompt_version")
+
+
+def test_all_currency_exponents_at_once():
+    conn = _seeded()
+    assert repo.get_currency_exponents(conn) == {
+        "EUR": 2, "USD": 2, "INR": 2, "DKK": 2, "JPY": 0, "KWD": 3
+    }
+    assert repo.get_param(conn, "default_amount_column") == "Amount in Local Currency"
+    assert repo.get_param(conn, "date_order") == "dmy"

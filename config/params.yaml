@@ -18,3 +18,9 @@ params:
   - key: prompt_version
     value: v1.0
     description: "Written to agent_runs on every call"
+  - key: default_amount_column
+    value: "Amount in Local Currency"
+    description: "Amount column used for rows whose company and GL are not in the matrix"
+  - key: date_order
+    value: dmy
+    description: "dmy or mdy: how ambiguous slash dates such as 03/04/2026 are read"

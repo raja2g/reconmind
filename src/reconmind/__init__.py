@@ -6,6 +6,7 @@ Package layout, built step by step (see Blueprint v1):
     normalize      canonical forms for company codes, GL accounts and codes
     db             SQLite schema, connections, config seeding, read helpers
     synthetic      synthetic SAP-style sample data with expected outcomes
+    ingest         read, validate and store SAP exports (CSV and Excel)
     (later steps)  ingest, rules, ai, agent, approvals, evaluation, ui
 
 This file holds no runtime logic, so it has no logger. It only exposes the version.

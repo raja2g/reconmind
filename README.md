@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 2 done (synthetic sample data). The full README is written at the end.
+Status: Day 3 done (ingestion, validation and storage). The full README is written at the end.
 
 ## Quick start
 
@@ -13,6 +13,7 @@ Status: Day 2 done (synthetic sample data). The full README is written at the en
     cp .env.example .env               # Windows: copy .env.example .env
     python -m reconmind                # startup check
     python scripts/seed_config.py      # create the database and load config/*.yaml
+    python scripts/import_file.py data/samples/sample_01_transactions.csv
     pytest
 
 Use `python scripts/seed_config.py --reset` to delete and rebuild the development database.
@@ -35,3 +36,13 @@ Regenerate them (same seed, same files) with:
     python scripts/generate_sample_data.py
 
 A test fails if the committed files drift from the generator.
+
+## Importing a file
+
+    python scripts/seed_config.py --reset
+    python scripts/import_file.py data/samples/sample_01_transactions.csv
+
+Every row is validated first; one bad row rejects the whole file and nothing is stored (a
+REJECTED batch record keeps the error list). Rows are classified as OPEN (blank Reason Code),
+CLEARED (CLR), HELD (any other code) or OUT_OF_SCOPE (company and GL not in the matrix).
+Repeat detection arrives on Day 4, so import each sample file once and use `--reset` to start over.
