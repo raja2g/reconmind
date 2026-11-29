@@ -30,7 +30,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 IN_MEMORY = ":memory:"
 
 
@@ -89,6 +89,35 @@ def get_schema_version(conn: sqlite3.Connection) -> int:
     return int(conn.execute("PRAGMA user_version").fetchone()[0])
 
 
+_EXCEPTION_TABLES_DROP_ORDER = ("exception_lines", "agent_runs", "exceptions")
+
+
+def _migrate_before_schema(conn: sqlite3.Connection, existing: int) -> None:
+    """Run one-off upgrade steps that must happen before the schema script.
+
+    Version 3 widened the ``exceptions`` table, and SQLite cannot change a CHECK
+    constraint in place. No code wrote to the exception tables before version 3, so they
+    are dropped and recreated by the schema script, but only if they are empty.
+
+    Args:
+        conn: An open connection.
+        existing: The schema version found in the database (0 for a new database).
+
+    Raises:
+        SchemaVersionError: If an old exception table already contains rows.
+    """
+    if not 0 < existing < 3:
+        return
+    for table in _EXCEPTION_TABLES_DROP_ORDER:  # fixed names, never user input
+        if conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]:
+            raise SchemaVersionError(
+                f"Cannot upgrade to schema 3: table {table} already has rows. Export them first."
+            )
+    for table in _EXCEPTION_TABLES_DROP_ORDER:
+        conn.execute(f"DROP TABLE IF EXISTS {table}")
+    logger.info("Dropped empty exception tables for the version 3 upgrade")
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     """Create all tables and indexes if they do not exist yet.
 
@@ -105,6 +134,7 @@ def init_db(conn: sqlite3.Connection) -> None:
         raise SchemaVersionError(
             f"Database schema version {existing} is newer than supported {SCHEMA_VERSION}"
         )
+    _migrate_before_schema(conn, existing)
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.commit()

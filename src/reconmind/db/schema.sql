@@ -1,4 +1,5 @@
--- ReconMind AI database schema, version 2 (SQLite). Version 2 added the append-only triggers.
+-- ReconMind AI database schema, version 3 (SQLite). Version 2 added the append-only triggers;
+-- version 3 widened the exceptions table (money columns, hints, flags, candidates, run links).
 --
 -- Design rules:
 --   * Every imported transaction is stored (Blueprint D5). Source status is kept
@@ -128,20 +129,38 @@ CREATE TABLE IF NOT EXISTS status_history (
 CREATE INDEX IF NOT EXISTS ix_history_tx ON status_history (transaction_id);
 
 -- -------------------------------------------------------------- exceptions
+-- Money columns are integer minor units of `currency` (NULL when the group mixes
+-- currencies). One row per revision of an exception for a group; a closed exception is
+-- never reopened, a changed group gets a new row that points back to it.
 CREATE TABLE IF NOT EXISTS exceptions (
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
     correlation_id     TEXT    NOT NULL UNIQUE,
     group_key          TEXT    NOT NULL,
+    company_code       TEXT    NOT NULL,
+    gl_account         TEXT    NOT NULL,
+    assignment         TEXT    NOT NULL,
     rule_reason        TEXT    NOT NULL
                        CHECK (rule_reason IN ('NO_INVOICE_SIDE', 'NO_LEASING_SIDE', 'AMOUNT_DIFF',
                               'MULTI_SOLUTION', 'TOO_LARGE', 'EXACT_UNCORROBORATED',
-                              'REVERSAL_OPEN', 'DOCTYPE_NOT_CONFIGURED')),
+                              'REVERSAL_OPEN', 'DOCTYPE_NOT_CONFIGURED', 'MIXED_CURRENCY_DOCUMENT')),
     suggested_category TEXT,
+    hints              TEXT    NOT NULL DEFAULT '',
+    flags              TEXT    NOT NULL DEFAULT '',
+    currency           TEXT,
+    currency_exponent  INTEGER,
+    leasing_net_minor  INTEGER,
+    invoice_net_minor  INTEGER,
+    diff_minor         INTEGER,
+    candidates_json    TEXT    NOT NULL DEFAULT '[]',
     lines_sig          TEXT    NOT NULL,
     revision_no        INTEGER NOT NULL DEFAULT 1,
+    previous_exception_id INTEGER REFERENCES exceptions (id),
+    first_run_id       INTEGER REFERENCES reconciliation_runs (id),
+    last_run_id        INTEGER REFERENCES reconciliation_runs (id),
     status             TEXT    NOT NULL DEFAULT 'NEW'
                        CHECK (status IN ('NEW', 'ANALYSING', 'AWAITING_SME', 'INFO_REQUESTED',
                               'CLOSED_APPROVED', 'CLOSED_REJECTED', 'RESOLVED_BY_MATCH', 'ERROR')),
+    close_reason       TEXT,
     category_code      TEXT,
     confidence         REAL    CHECK (confidence IS NULL OR confidence BETWEEN 0 AND 1),
     evidence_score     REAL    CHECK (evidence_score IS NULL OR evidence_score BETWEEN 0 AND 1),

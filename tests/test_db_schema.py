@@ -107,3 +107,39 @@ def test_file_database_uses_wal_mode(tmp_path):
         assert mode.lower() == "wal"
     finally:
         conn.close()
+
+
+def test_a_version_2_database_with_empty_exception_tables_is_upgraded_to_version_3():
+    conn = connect(":memory:")
+    init_db(conn)
+    conn.execute("PRAGMA user_version = 2")
+    init_db(conn)
+    assert get_schema_version(conn) == SCHEMA_VERSION
+    columns = {r["name"] for r in conn.execute("PRAGMA table_info(exceptions)")}
+    assert {"diff_minor", "candidates_json", "close_reason", "last_run_id"} <= columns
+
+
+def test_an_upgrade_that_would_destroy_exception_rows_is_refused():
+    conn = connect(":memory:")
+    init_db(conn)
+    conn.execute(
+        "INSERT INTO exceptions (correlation_id, group_key, company_code, gl_account, assignment, "
+        "rule_reason, lines_sig) VALUES ('c', 'g', '1001', '1', 'A', 'AMOUNT_DIFF', 's')"
+    )
+    conn.execute("PRAGMA user_version = 2")
+    conn.commit()
+    with pytest.raises(SchemaVersionError):
+        init_db(conn)
+    assert conn.execute("SELECT COUNT(*) FROM exceptions").fetchone()[0] == 1
+
+
+def test_the_database_validates_exception_reasons_and_statuses():
+    conn = connect(":memory:")
+    init_db(conn)
+    insert = ("INSERT INTO exceptions (correlation_id, group_key, company_code, gl_account, "
+              "assignment, rule_reason, lines_sig, status) VALUES (?, 'g', '1001', '1', 'A', ?, 's', ?)")
+    conn.execute(insert, ("a", "MIXED_CURRENCY_DOCUMENT", "NEW"))
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(insert, ("b", "MADE_UP", "NEW"))
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(insert, ("c", "AMOUNT_DIFF", "DONE"))

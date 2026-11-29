@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 5 done (scope, exact money handling, 1:1 matcher; dry run). The full README is written at the end.
+Status: Day 6 done (netting, cross-assignment, auto-clear, exceptions). The full README is written at the end.
 
 ## Quick start
 
@@ -54,11 +54,20 @@ Every import writes status history rows and an audit event (UPDATE and DELETE on
 blocked by database triggers). Set `duplicate_policy: treat_as_new` in `config/params.yaml` for a
 demo that reconciles repeats again (it double-counts).
 
-## Previewing the matches (dry run)
+## Reconciling
 
-    python scripts/reconcile_preview.py --verbose
+    python scripts/reconcile_preview.py --verbose     dry run: what would happen
+    python scripts/reconcile.py                       clear exact matches, raise exceptions
 
-Finds reversal pairs and exact 1:1 matches among the open, non-repeat, in-scope rows. It writes
-nothing. Matching never crosses a company, GL account or assignment, and money is compared as exact
-integer minor units (a tenth of a cent never rounds into a match). Netting, cross-assignment matches,
-auto-clearing and exceptions arrive on Day 6.
+The rule engine works only on OPEN, non-repeat, in-scope rows, and never matches across a company,
+GL account, assignment or currency (cross-assignment links stay inside company, GL and currency).
+Order of work per group: reversal pairs and zero-sum documents are set aside, documents are paired 1:1
+(closest period first), then leftovers are netted when exactly one combination of up to 8 documents per
+side nets to zero (1:N, N:1, N:M). Equal-and-opposite postings under different assignments are cleared
+only when the text supports the link; an amount-only match becomes an exception for the SME.
+
+Exact matches are cleared with `cleared_by = RULE_ENGINE` (Reason Code CLR in this database only; SAP
+is not changed). Everything else becomes an exception with a rule reason (NO_INVOICE_SIDE,
+NO_LEASING_SIDE, AMOUNT_DIFF, MULTI_SOLUTION, TOO_LARGE, REVERSAL_OPEN, EXACT_UNCORROBORATED,
+DOCTYPE_NOT_CONFIGURED, MIXED_CURRENCY_DOCUMENT) and a suggested category E01 to E09. Re-running on
+unchanged data changes nothing; a changed group revises its exception, a resolved one closes it.

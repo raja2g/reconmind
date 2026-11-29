@@ -103,6 +103,6 @@ def test_an_old_version_1_database_is_upgraded_with_the_triggers():
     log_event(conn, "OLD", "SYSTEM", "me")
     conn.commit()
     init_db(conn)
-    assert get_schema_version(conn) == SCHEMA_VERSION == 2
+    assert get_schema_version(conn) == SCHEMA_VERSION
     with pytest.raises(sqlite3.DatabaseError):
         conn.execute("DELETE FROM audit_events")

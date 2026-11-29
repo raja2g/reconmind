@@ -1,4 +1,4 @@
-"""The Day 5 matcher must agree with the expected outcomes written on Day 2."""
+"""The matcher (1:1 pairing plus netting) must agree with the expected outcomes from Day 2."""
 
 import json
 from pathlib import Path
@@ -22,27 +22,37 @@ def _results():
     return match_all(load_open_lines(conn))
 
 
-def _expected_one_to_one():
+def _expected(match_types):
     return {
         frozenset(outcome["documents"])
         for scenario in LABELS["scenarios"]
         for outcome in scenario["outcomes"]
-        if outcome["outcome"] == "AUTO_CLEARED" and outcome["match_type"] == "1:1"
+        if outcome["outcome"] == "AUTO_CLEARED" and outcome["match_type"] in match_types
     }
 
 
+def _found(match_types):
+    return {frozenset(m.documents) for r in _results() for m in r.matches
+            if m.match_type in match_types}
+
+
 def test_the_matcher_finds_exactly_the_labelled_one_to_one_matches():
-    found = {frozenset(m.documents) for r in _results() for m in r.matches}
-    assert found == _expected_one_to_one()
-    assert len(found) == 5
+    assert _found({"1:1"}) == _expected({"1:1"})
+    assert len(_found({"1:1"})) == 5
 
 
-def test_no_match_is_found_for_any_other_labelled_situation():
-    # Netting, cross-assignment and exception scenarios must not produce a 1:1 match.
-    one_to_one = _expected_one_to_one()
-    for result in _results():
-        for match in result.matches:
-            assert frozenset(match.documents) in one_to_one
+def test_the_matcher_finds_exactly_the_labelled_netting_matches():
+    assert _found({"1:N", "N:1", "N:M"}) == _expected({"1:N", "N:1", "N:M"})
+    assert len(_found({"1:N", "N:1", "N:M"})) == 2
+
+
+def test_cross_assignment_scenarios_are_left_for_the_cross_assignment_step():
+    results = _results()
+    cross_docs = _expected({"CROSS_ASSIGNMENT"})
+    in_group_docs = {frozenset(m.documents) for r in results for m in r.matches}
+    assert len(cross_docs) == 2
+    for docs in cross_docs:
+        assert not any(docs & found for found in in_group_docs)
 
 
 def test_the_labelled_reversal_pair_is_set_aside_not_matched():
@@ -52,17 +62,18 @@ def test_the_labelled_reversal_pair_is_set_aside_not_matched():
     assert result.matches == [] and "REVERSAL_PAIR" in result.flags
 
 
-def test_leftover_groups_match_the_labelled_exceptions_and_netting_cases():
+def test_every_labelled_exception_group_has_leftovers_at_matcher_level():
     leftovers = {r.group_key for r in _results() if r.has_leftovers}
-    labelled = set()
-    for scenario in LABELS["scenarios"]:
-        for outcome in scenario["outcomes"]:
-            if outcome["outcome"] == "EXCEPTION":
-                labelled.add(outcome["group_key"])
-            if outcome["outcome"] == "AUTO_CLEARED" and outcome["match_type"] != "1:1":
-                first = scenario["rows"][0]  # netting groups are still unmatched on Day 5
-                labelled.add(f"{scenario['company_code']}|26001000|{first['assignment'].upper()}")
-    assert labelled <= leftovers  # everything labelled for later days is left over today
+    labelled = {o["group_key"] for s in LABELS["scenarios"] for o in s["outcomes"]
+                if o["outcome"] == "EXCEPTION"}
+    assert labelled <= leftovers
+
+
+def test_the_labelled_netting_issues_are_reported():
+    issues = {r.group_key: r.netting_issue for r in _results() if r.netting_issue}
+    labelled = {o["group_key"]: o["rule_reason"] for s in LABELS["scenarios"]
+                for o in s["outcomes"] if o.get("rule_reason") in ("MULTI_SOLUTION", "TOO_LARGE")}
+    assert issues == labelled
 
 
 def test_the_document_currency_company_matches_on_its_configured_column():

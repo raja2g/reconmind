@@ -1,12 +1,12 @@
-"""Preview the exact matches in the database. Dry run: nothing is written.
+"""Preview what a reconciliation run would do. Dry run: nothing is written.
 
 Usage:
     python scripts/reconcile_preview.py             summary
-    python scripts/reconcile_preview.py --verbose   also list groups with leftovers
+    python scripts/reconcile_preview.py --verbose   also list every exception
 
 Purpose:
-    See what the rule engine finds today (Day 5: reversal pairs and exact 1:1 pairs).
-    Netting, cross-assignment matches and auto-clearing arrive on Day 6.
+    See the matches that would be cleared and the exceptions that would be raised before
+    you run ``scripts/reconcile.py``.
 
 Exit codes:
     0 success, 2 invalid settings.
@@ -17,12 +17,12 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from collections import Counter
 
 from reconmind.db.connection import connect, init_db
 from reconmind.logging_setup import configure_logging, correlation_scope
 from reconmind.rules.money import format_money
-from reconmind.rules.matcher import match_all
-from reconmind.rules.scope import load_open_lines
+from reconmind.rules.reconcile import plan_reconciliation
 from reconmind.settings import SettingsError, get_settings
 
 logger = logging.getLogger("reconmind.scripts.reconcile_preview")
@@ -37,8 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         The process exit code.
     """
-    parser = argparse.ArgumentParser(description="Preview exact matches (dry run).")
-    parser.add_argument("--verbose", action="store_true", help="List groups with leftovers")
+    parser = argparse.ArgumentParser(description="Preview a reconciliation run (dry run).")
+    parser.add_argument("--verbose", action="store_true", help="List every exception")
     args = parser.parse_args(argv)
     try:
         settings = get_settings()
@@ -51,25 +51,26 @@ def main(argv: list[str] | None = None) -> int:
         conn = connect(settings.db_path)
         try:
             init_db(conn)
-            lines = load_open_lines(conn)
-            results = match_all(lines)
+            plan = plan_reconciliation(conn)
         finally:
             conn.close()
 
-    matches = [m for r in results for m in r.matches]
-    leftovers = [r for r in results if r.has_leftovers]
-    print(f"Open lines eligible for reconciliation: {len(lines)} in {len(results)} groups")
-    print(f"Exact 1:1 matches: {len(matches)}")
-    print(f"Groups fully matched: {len(results) - len(leftovers)}")
-    print(f"Groups with leftovers (Day 6 turns these into netting or exceptions): {len(leftovers)}")
-    for match in matches:
-        amount = format_money(match.amount_minor, match.lease_units[0].currency_exponent, match.currency)
-        print(f"  MATCH {match.group_key}  documents {', '.join(match.documents)}  {amount}")
+    by_type = Counter(m.match_type for m in plan.matches)
+    rows = sum(len(m.tx_ids) for m in plan.matches)
+    print(f"Open lines considered: {len(plan.lines)} in {len(plan.results)} groups")
+    print(f"Matches to clear: {len(plan.matches)} ({rows} rows) {dict(by_type)}")
+    print(f"Exceptions to raise or keep: {len(plan.specs)}")
+    for reason, count in sorted(Counter(s.rule_reason for s in plan.specs).items()):
+        print(f"  {reason:<24}{count}")
     if args.verbose:
-        for result in leftovers:
-            left = [u.document_number for u in result.residual_lease + result.residual_invoice]
-            rev = [u.document_number for u in result.reversal_units]
-            print(f"  LEFT  {result.group_key}  unmatched={left} reversal={rev} problem={result.problem}")
+        for match in plan.matches:
+            exponent = match.lease_units[0].currency_exponent
+            amount = format_money(match.amount_minor, exponent, match.currency)
+            print(f"  MATCH {match.match_type:<17}{amount:>16}  {match.group_key}")
+        for spec in plan.specs:
+            diff = "n/a" if spec.diff_minor is None else format_money(
+                spec.diff_minor, spec.currency_exponent or 0, spec.currency or "")
+            print(f"  EXC   {spec.rule_reason:<24}{str(spec.suggested_category):<5}{diff:>16}  {spec.group_key}")
     return 0
 
 

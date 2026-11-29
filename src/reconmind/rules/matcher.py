@@ -1,9 +1,9 @@
-"""Exact matching inside one group: reversal pairs and 1:1 pairing.
+"""Exact matching inside one group: reversal pairs, 1:1 pairing and netting.
 
 Purpose:
     For each company, GL and assignment group: add up the lines of each document, set
-    aside invoice-side documents that cancel each other, and pair every leasing document
-    with an invoice-side document of exactly the opposite amount.
+    aside invoice-side documents that cancel each other, pair every leasing document with
+    an invoice-side document of exactly the opposite amount, and net what remains.
 
 Concepts used (good interview topics):
     * Deterministic algorithm: same input, same output; ties are broken by sorting.
@@ -12,8 +12,10 @@ Concepts used (good interview topics):
     * Exact integer arithmetic: ``lease + invoice == 0`` in minor units.
     * Informational flags instead of extra exceptions: a period gap or a text that names
       another month is noted but does not stop an exact match.
-    * Day 6 adds: netting of several documents, cross-assignment matches, auto-clearing
-      and exception creation. Day 5 only finds and reports; it changes nothing.
+    * Netting (Day 6): what 1:1 pairing leaves over is netted by ``netting`` when the
+      answer is unique. Cross-assignment matches and exceptions are separate modules.
+    * The matcher only finds and reports; it changes nothing. Writing happens in
+      ``reconmind.rules.reconcile``.
 
 Finance example:
     Lease AB -450.00 posted in March and two invoices of +450.00 (March and April): the
@@ -27,11 +29,11 @@ Used by:
 from __future__ import annotations
 
 import logging
-import re
 from dataclasses import dataclass
 
 from reconmind.rules.model import (
     FLAG_MIXED_CURRENCY,
+    FLAG_NETTING_SKIPPED,
     FLAG_PERIOD_GAP,
     FLAG_REVERSAL_PAIR,
     FLAG_TEXT_PERIOD_MISMATCH,
@@ -45,38 +47,14 @@ from reconmind.rules.model import (
     Match,
     Unit,
 )
+from reconmind.rules.matcher_support import period_index, text_period
+from reconmind.rules.netting import net_units
 from reconmind.rules.scope import assert_same_scope, group_lines
 
 logger = logging.getLogger(__name__)
 
-_TEXT_PERIOD = re.compile(r"(20\d{2})[/\-]?(0[1-9]|1[0-2])")
 _PERIOD_GAP_WEIGHT = 10  # one period of distance outweighs a text mismatch
 _TEXT_MISMATCH_PENALTY = 1
-
-
-def text_period(text: str) -> int:
-    """Find a posting month written in a text, for example "2026/03" or "202603".
-
-    Args:
-        text: Line text.
-
-    Returns:
-        Year and month as one number (202603), or 0 if the text names no month.
-    """
-    found = _TEXT_PERIOD.search(text)
-    return int(found.group(1) + found.group(2)) if found else 0
-
-
-def period_index(ym: int) -> int:
-    """Turn year-and-period (202603) into a running number, so distances can be measured.
-
-    Args:
-        ym: Year and period as one number.
-
-    Returns:
-        A running period count (year * 12 + period).
-    """
-    return (ym // 100) * 12 + (ym % 100)
 
 
 def build_units(lines: list[Line]) -> list[Unit] | None:
@@ -222,15 +200,17 @@ def _group_key_of(unit: Unit) -> str:
     return unit.lines[0].group_key
 
 
-def match_group(group_key: str, lines: list[Line]) -> GroupResult:
+def match_group(group_key: str, lines: list[Line], max_units: int = 8) -> GroupResult:
     """Find the exact matches inside one group.
 
     Order of work: check the scope, add up documents, set aside zero-sum documents, set
-    aside invoice-side reversal pairs, then pair leasing and invoice documents 1:1.
+    aside invoice-side reversal pairs, pair leasing and invoice documents 1:1, then try to
+    net what is left (one lease against several invoices and so on).
 
     Args:
         group_key: Company, GL and assignment of the group.
         lines: The group's open lines.
+        max_units: Largest number of documents per side the netting search will try.
 
     Returns:
         The group result. If a document type has no configured role, or a document mixes
@@ -270,22 +250,32 @@ def match_group(group_key: str, lines: list[Line]) -> GroupResult:
     if result.reversal_units:
         result.flags.append(FLAG_REVERSAL_PAIR)
 
-    result.matches, result.residual_lease, result.residual_invoice = pair_one_to_one(
-        lease, invoice_side
+    result.has_lease_units = bool(lease)
+    result.matches, left_lease, left_invoice = pair_one_to_one(lease, invoice_side)
+    net_matches, left_lease, left_invoice, issue, skipped = net_units(
+        group_key, left_lease, left_invoice, max_units
     )
+    result.matches += net_matches
+    result.residual_lease, result.residual_invoice = left_lease, left_invoice
+    result.netting_issue = issue
+    if skipped:
+        result.flags.append(FLAG_NETTING_SKIPPED)
     return result
 
 
-def match_all(lines: list[Line]) -> list[GroupResult]:
+def match_all(lines: list[Line], max_units: int = 8) -> list[GroupResult]:
     """Run the matcher over every group.
 
     Args:
         lines: All eligible open lines (from ``scope.load_open_lines``).
+        max_units: Largest number of documents per side the netting search will try.
 
     Returns:
         One result per group, in sorted group-key order.
     """
-    results = [match_group(key, members) for key, members in group_lines(lines).items()]
+    results = [
+        match_group(key, members, max_units) for key, members in group_lines(lines).items()
+    ]
     matched = sum(len(r.matches) for r in results)
-    logger.info("Matched %d pairs in %d groups (dry run, nothing written)", matched, len(results))
+    logger.info("Matched %d pairs in %d groups (matcher only, nothing written)", matched, len(results))
     return results

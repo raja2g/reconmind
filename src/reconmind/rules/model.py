@@ -30,6 +30,13 @@ logger = logging.getLogger(__name__)
 
 ROLE_LEASING = "LEASING"
 MATCH_ONE_TO_ONE = "1:1"
+MATCH_ONE_TO_MANY = "1:N"
+MATCH_MANY_TO_ONE = "N:1"
+MATCH_MANY_TO_MANY = "N:M"
+MATCH_CROSS_ASSIGNMENT = "CROSS_ASSIGNMENT"
+
+ISSUE_MULTI_SOLUTION = "MULTI_SOLUTION"
+ISSUE_TOO_LARGE = "TOO_LARGE"
 
 PROBLEM_DOCTYPE_NOT_CONFIGURED = "DOCTYPE_NOT_CONFIGURED"
 PROBLEM_MIXED_CURRENCY_DOCUMENT = "MIXED_CURRENCY_DOCUMENT"
@@ -39,6 +46,8 @@ FLAG_TEXT_PERIOD_MISMATCH = "TEXT_PERIOD_MISMATCH"
 FLAG_REVERSAL_PAIR = "REVERSAL_PAIR"
 FLAG_MIXED_CURRENCY = "MIXED_CURRENCY"
 FLAG_ZERO_UNIT = "ZERO_UNIT"
+FLAG_MULTI_DOC = "MULTI_DOC"
+FLAG_NETTING_SKIPPED = "NETTING_SKIPPED"
 
 
 class ScopeViolation(ValueError):
@@ -132,7 +141,7 @@ class Match:
 
     Attributes:
         group_key: Company, GL and assignment of the group.
-        match_type: "1:1" (Day 5). Netting types are added on Day 6.
+        match_type: "1:1", "1:N", "N:1", "N:M" or "CROSS_ASSIGNMENT".
         lease_units: Leasing units in the match.
         invoice_units: Invoice-side units in the match.
         amount_minor: Absolute amount of the leasing side in minor units.
@@ -182,6 +191,8 @@ class GroupResult:
         flags: Group-level flags (REVERSAL_PAIR, MIXED_CURRENCY, ZERO_UNIT).
         problem: Set when the group cannot be judged at all (for example a document
             type with no configured role); then nothing was matched.
+        netting_issue: MULTI_SOLUTION or TOO_LARGE when netting could not be decided.
+        has_lease_units: True if the group contains any leasing document.
         all_lines: Every line of the group, for exception reporting.
     """
 
@@ -196,11 +207,17 @@ class GroupResult:
     zero_units: list[Unit] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
     problem: str | None = None
+    netting_issue: str | None = None
+    has_lease_units: bool = False
     all_lines: list[Line] = field(default_factory=list)
 
     @property
     def has_leftovers(self) -> bool:
         """True when anything remains unmatched, including a reversal-only group."""
         return bool(
-            self.problem or self.residual_lease or self.residual_invoice or self.reversal_units
+            self.problem
+            or self.netting_issue
+            or self.residual_lease
+            or self.residual_invoice
+            or self.reversal_units
         )
