@@ -7,6 +7,7 @@ Package layout, built step by step (see Blueprint v1):
     db             SQLite schema, connections, config seeding, read helpers
     synthetic      synthetic SAP-style sample data with expected outcomes
     ingest         read, validate and store SAP exports (CSV and Excel)
+    rules          deterministic reconciliation rules (matching; the accounting authority)
     (later steps)  ingest, rules, ai, agent, approvals, evaluation, ui
 
 This file holds no runtime logic, so it has no logger. It only exposes the version.

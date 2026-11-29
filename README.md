@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 4 done (repeat imports, status history, append-only audit). The full README is written at the end.
+Status: Day 5 done (scope, exact money handling, 1:1 matcher; dry run). The full README is written at the end.
 
 ## Quick start
 
@@ -53,3 +53,12 @@ shows an open original as CLR, the original is cleared too. Held originals wait 
 Every import writes status history rows and an audit event (UPDATE and DELETE on both tables are
 blocked by database triggers). Set `duplicate_policy: treat_as_new` in `config/params.yaml` for a
 demo that reconciles repeats again (it double-counts).
+
+## Previewing the matches (dry run)
+
+    python scripts/reconcile_preview.py --verbose
+
+Finds reversal pairs and exact 1:1 matches among the open, non-repeat, in-scope rows. It writes
+nothing. Matching never crosses a company, GL account or assignment, and money is compared as exact
+integer minor units (a tenth of a cent never rounds into a match). Netting, cross-assignment matches,
+auto-clearing and exceptions arrive on Day 6.
