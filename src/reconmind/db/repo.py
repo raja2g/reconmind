@@ -177,3 +177,29 @@ def get_bool_param(conn: sqlite3.Connection, key: str) -> bool:
     if raw in _FALSE_WORDS:
         return False
     raise ConfigLookupError(f"Parameter {key!r} is not a boolean: {raw!r}")
+
+
+def get_transaction_counts(conn: sqlite3.Connection) -> dict[str, object]:
+    """Count stored transactions for the dashboards.
+
+    "Stored" counts every row ever imported, repeats included. "Unique" counts each
+    business row once. The status breakdown uses unique rows only.
+
+    Args:
+        conn: An open connection.
+
+    Returns:
+        A dictionary with stored, unique, repeats and by_status (status to count).
+    """
+    stored = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
+    unique = conn.execute("SELECT COUNT(*) FROM transactions WHERE is_repeat = 0").fetchone()[0]
+    rows = conn.execute(
+        "SELECT effective_status, COUNT(*) AS n FROM transactions "
+        "WHERE is_repeat = 0 GROUP BY effective_status"
+    ).fetchall()
+    return {
+        "stored": stored,
+        "unique": unique,
+        "repeats": stored - unique,
+        "by_status": {r["effective_status"]: r["n"] for r in rows},
+    }

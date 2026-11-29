@@ -8,8 +8,9 @@ Purpose:
     Prepare the database first with ``python scripts/seed_config.py``.
 
 Note:
-    Day 3 stores every row as new. Repeat detection arrives on Day 4, so import each
-    sample file once and use ``seed_config.py --reset`` to start over.
+    Importing a file again is allowed: every row is stored again and the counts rise, but
+    rows already seen are flagged as repeats and excluded from reconciliation. Cleared rows
+    never reopen. Use ``seed_config.py --reset`` to start over with an empty database.
 
 Exit codes:
     0 imported, 1 file rejected or unreadable, 2 invalid settings or not seeded.
@@ -72,8 +73,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {message}")
         return 1
     print(f"Imported {result.file_name} as batch {result.batch_id}")
+    if result.same_file_as_batch is not None:
+        print(f"  Notice: identical content to batch {result.same_file_as_batch}")
     for key, value in result.counts.items():
-        print(f"  {key:<18}{value}")
+        print(f"  {key:<28}{value}")
     return 0
 
 

@@ -30,7 +30,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 IN_MEMORY = ":memory:"
 
 
@@ -110,5 +110,7 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.commit()
     if existing == 0:
         logger.info("Database schema created (version %d)", SCHEMA_VERSION)
+    elif existing < SCHEMA_VERSION:
+        logger.info("Database schema upgraded from version %d to %d", existing, SCHEMA_VERSION)
     else:
         logger.debug("Database schema already present (version %d)", existing)

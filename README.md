@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 3 done (ingestion, validation and storage). The full README is written at the end.
+Status: Day 4 done (repeat imports, status history, append-only audit). The full README is written at the end.
 
 ## Quick start
 
@@ -45,4 +45,11 @@ A test fails if the committed files drift from the generator.
 Every row is validated first; one bad row rejects the whole file and nothing is stored (a
 REJECTED batch record keeps the error list). Rows are classified as OPEN (blank Reason Code),
 CLEARED (CLR), HELD (any other code) or OUT_OF_SCOPE (company and GL not in the matrix).
-Repeat detection arrives on Day 4, so import each sample file once and use `--reset` to start over.
+
+Importing a file again is allowed. Every row is stored again and the counts rise, but rows already
+seen (same fingerprint) are flagged `is_repeat`, point to their original and are excluded from
+reconciliation. A repeat inherits the original's status, so a cleared row never reopens; if SAP now
+shows an open original as CLR, the original is cleared too. Held originals wait for the SME.
+Every import writes status history rows and an audit event (UPDATE and DELETE on both tables are
+blocked by database triggers). Set `duplicate_policy: treat_as_new` in `config/params.yaml` for a
+demo that reconciles repeats again (it double-counts).

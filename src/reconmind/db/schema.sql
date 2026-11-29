@@ -1,4 +1,4 @@
--- ReconMind AI database schema, version 1 (SQLite).
+-- ReconMind AI database schema, version 2 (SQLite). Version 2 added the append-only triggers.
 --
 -- Design rules:
 --   * Every imported transaction is stored (Blueprint D5). Source status is kept
@@ -202,7 +202,7 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE INDEX IF NOT EXISTS ix_appr_subject ON approvals (subject_type, subject_id);
 
 -- -------------------------------------------------------------------- audit
--- Append-only. Triggers that block UPDATE and DELETE are added on Day 4.
+-- Append-only: the triggers below make the database itself refuse UPDATE and DELETE.
 CREATE TABLE IF NOT EXISTS audit_events (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     correlation_id TEXT    NOT NULL DEFAULT '-',
@@ -214,6 +214,27 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 CREATE INDEX IF NOT EXISTS ix_audit_corr ON audit_events (correlation_id);
 CREATE INDEX IF NOT EXISTS ix_audit_type ON audit_events (event_type);
+
+CREATE TRIGGER IF NOT EXISTS audit_events_no_update BEFORE UPDATE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events is append-only: updates are not allowed');
+END;
+
+CREATE TRIGGER IF NOT EXISTS audit_events_no_delete BEFORE DELETE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events is append-only: deletes are not allowed');
+END;
+
+-- The status history of a transaction is evidence too, so it is append-only as well.
+CREATE TRIGGER IF NOT EXISTS status_history_no_update BEFORE UPDATE ON status_history
+BEGIN
+    SELECT RAISE(ABORT, 'status_history is append-only: updates are not allowed');
+END;
+
+CREATE TRIGGER IF NOT EXISTS status_history_no_delete BEFORE DELETE ON status_history
+BEGIN
+    SELECT RAISE(ABORT, 'status_history is append-only: deletes are not allowed');
+END;
 
 -- --------------------------------------------------------------- evaluation
 CREATE TABLE IF NOT EXISTS eval_runs (
