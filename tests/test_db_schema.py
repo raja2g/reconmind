@@ -18,6 +18,7 @@ EXPECTED_TABLES = {
     "config_matrix", "config_params", "eval_cases", "eval_results", "eval_runs",
     "exception_lines", "exceptions", "import_batches", "match_groups",
     "reconciliation_runs", "status_history", "transactions",
+    "config_exception_catalog", "config_llm_prices", "llm_cache",
 }
 
 

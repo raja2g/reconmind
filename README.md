@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 6 done (netting, cross-assignment, auto-clear, exceptions). The full README is written at the end.
+Status: Day 7 done (LLM client, budget guard, structured output). The full README is written at the end.
 
 ## Quick start
 
@@ -71,3 +71,20 @@ is not changed). Everything else becomes an exception with a rule reason (NO_INV
 NO_LEASING_SIDE, AMOUNT_DIFF, MULTI_SOLUTION, TOO_LARGE, REVERSAL_OPEN, EXACT_UNCORROBORATED,
 DOCTYPE_NOT_CONFIGURED, MIXED_CURRENCY_DOCUMENT) and a suggested category E01 to E09. Re-running on
 unchanged data changes nothing; a changed group revises its exception, a resolved one closes it.
+
+## The AI layer (analysing one exception)
+
+    python scripts/analyze_exception.py 3                       # mock mode: free, no key
+    python scripts/analyze_exception.py 3 --instruction "It is for a concluded contract (E05)"
+
+`LLM_MODE` in `.env` chooses the engine: `mock` is a rule-based stand-in that follows the rule engine's
+suggestion (no key, no cost, and the baseline the real model is compared with), `replay` answers only
+from the cache of earlier live calls, `live` calls OpenAI and caches every answer.
+
+Safety: a hard budget guard (`LLM_BUDGET_USD`) prices every live call at its worst case before sending it
+and refuses it if the total could cross the limit; prices come from `config/llm_prices.yaml`, which you
+must check against the provider's pricing page. Replies are cut out of stray text, checked against the
+business rules (catalog codes, E04/E05/E10 only on an SME instruction, a rationale of at most 60 words)
+and converted to a Pydantic object; an invalid reply is retried once with the broken rules listed. SAP
+text is sent as data, and the system prompt tells the model never to obey instructions found in it.
+Every attempt is written to `agent_runs` with tokens, cost, latency and outcome. The AI changes no data.

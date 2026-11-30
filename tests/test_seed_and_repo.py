@@ -24,6 +24,10 @@ def _write_config(folder: Path, **overrides: str) -> Path:
         "doctypes.yaml": 'doctypes:\n  - {company_code: "1001", doc_type: "AB", role: "LEASING"}\n',
         "currencies.yaml": 'currencies:\n  - {currency: "EUR", exponent: 2}\n',
         "params.yaml": "params:\n  - {key: loop_cap, value: 2}\n",
+        "exception_catalog.yaml": (
+            "catalog:\n  - {code: E01, name: n, signals: s, detectable: true, force_sme: false,"
+            " default_action: WaitDocs, base_evidence: 0.5}\n"),
+        "llm_prices.yaml": "prices:\n  - {model: m, input_per_million: '1', output_per_million: '2'}\n",
     }
     defaults.update(overrides)
     for name, content in defaults.items():
@@ -35,7 +39,8 @@ def test_seed_loads_every_file():
     conn = connect(":memory:")
     init_db(conn)
     counts = seed_config(conn, REAL_CONFIG)
-    assert counts == {"matrix": 4, "doctypes": 12, "currencies": 6, "params": 8}
+    assert counts == {"matrix": 4, "doctypes": 12, "currencies": 6, "params": 11,
+                      "catalog": 10, "llm_prices": 1}
 
 
 def test_seeding_twice_creates_no_duplicates():
@@ -133,3 +138,24 @@ def test_all_currency_exponents_at_once():
     }
     assert repo.get_param(conn, "default_amount_column") == "Amount in Local Currency"
     assert repo.get_param(conn, "date_order") == "dmy"
+
+
+def test_the_catalog_and_prices_are_seeded_and_validated(tmp_path):
+    conn = _seeded()
+    rows = {r["code"]: r for r in conn.execute("SELECT * FROM config_exception_catalog")}
+    assert sorted(rows) == [f"E{n:02d}" for n in range(1, 11)]
+    assert [c for c, r in rows.items() if not r["detectable"]] == ["E04", "E05", "E10"]
+    assert all(r["signals"] for r in rows.values())
+    price = conn.execute("SELECT * FROM config_llm_prices").fetchone()
+    assert (price["model"], price["input_per_million"], price["output_per_million"]) == (
+        "gpt-5.4-mini", "0.75", "4.50")
+
+    bad_action = _write_config(tmp_path, **{"exception_catalog.yaml":
+        "catalog:\n  - {code: E01, name: n, signals: s, detectable: true, force_sme: false,"
+        " default_action: Nope, base_evidence: 0.5}\n"})
+    with pytest.raises(ConfigError):
+        seed_config(conn, bad_action)
+    bad_price = _write_config(tmp_path, **{"llm_prices.yaml":
+        "prices:\n  - {model: m, input_per_million: cheap, output_per_million: '2'}\n"})
+    with pytest.raises(ConfigError):
+        seed_config(conn, bad_price)

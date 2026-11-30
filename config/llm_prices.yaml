@@ -1,0 +1,11 @@
+# USD per one million tokens. YOU must check these on the provider's pricing page; the budget
+# guard refuses to call a model that is not listed here. Prices change.
+#
+# The first entry reflects the OpenAI pricing page as read on 2026-11-29 (GPT-5.4 mini:
+# input 0.75, output 4.50). Check the exact API model id on platform.openai.com and make
+# LLM_MODEL in .env match the "model" value below.
+prices:
+  - model: "gpt-5.4-mini"
+    input_per_million: "0.75"
+    output_per_million: "4.50"
+    verified_on: "2026-11-29"

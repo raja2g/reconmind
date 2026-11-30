@@ -203,3 +203,16 @@ def get_transaction_counts(conn: sqlite3.Connection) -> dict[str, object]:
         "repeats": stored - unique,
         "by_status": {r["effective_status"]: r["n"] for r in rows},
     }
+
+
+def get_catalog(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Return the exception catalog (E01 to E10), ordered by code.
+
+    Args:
+        conn: An open connection.
+
+    Returns:
+        Rows with code, name, signals, detectable, force_sme, default_action,
+        expected_comment and base_evidence.
+    """
+    return conn.execute("SELECT * FROM config_exception_catalog ORDER BY code").fetchall()

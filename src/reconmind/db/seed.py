@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from pathlib import Path
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import yaml
@@ -41,6 +42,9 @@ MATRIX_FILE = "matrix.yaml"
 DOCTYPES_FILE = "doctypes.yaml"
 CURRENCIES_FILE = "currencies.yaml"
 PARAMS_FILE = "params.yaml"
+CATALOG_FILE = "exception_catalog.yaml"
+PRICES_FILE = "llm_prices.yaml"
+VALID_ACTIONS = ("PostPL", "WaitDocs", "ReportCoE")
 
 
 class ConfigError(ValueError):
@@ -174,14 +178,65 @@ def _seed_params(conn: sqlite3.Connection, config_dir: Path) -> int:
     return len(entries)
 
 
+def _seed_catalog(conn: sqlite3.Connection, config_dir: Path) -> int:
+    """Upsert the exception catalog (E01 to E10). Returns the number of entries processed."""
+    entries = _load_list(config_dir, CATALOG_FILE, "catalog")
+    for i, e in enumerate(entries, start=1):
+        _require(
+            e, ("code", "name", "signals", "detectable", "force_sme", "default_action",
+                "base_evidence"), CATALOG_FILE, i)
+        action = str(e["default_action"]).strip()
+        if action not in VALID_ACTIONS:
+            raise ConfigError(f"{CATALOG_FILE} entry {i}: default_action {action!r} not in {VALID_ACTIONS}")
+        evidence = e["base_evidence"]
+        if isinstance(evidence, bool) or not isinstance(evidence, (int, float)) or not 0 <= evidence <= 1:
+            raise ConfigError(f"{CATALOG_FILE} entry {i}: base_evidence must be a number from 0 to 1")
+        conn.execute(
+            "INSERT INTO config_exception_catalog (code, name, signals, detectable, force_sme, "
+            "default_action, expected_comment, base_evidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (code) DO UPDATE SET name = excluded.name, signals = excluded.signals, "
+            "detectable = excluded.detectable, force_sme = excluded.force_sme, "
+            "default_action = excluded.default_action, "
+            "expected_comment = excluded.expected_comment, base_evidence = excluded.base_evidence",
+            (normalize_code(e["code"]), str(e["name"]).strip(), str(e["signals"]).strip(),
+             _as_flag(e["detectable"]), _as_flag(e["force_sme"]), action,
+             str(e.get("expected_comment", "")).strip(), float(evidence)),
+        )
+    return len(entries)
+
+
+def _seed_llm_prices(conn: sqlite3.Connection, config_dir: Path) -> int:
+    """Upsert LLM prices (USD per million tokens). Returns the number of entries processed."""
+    entries = _load_list(config_dir, PRICES_FILE, "prices")
+    for i, e in enumerate(entries, start=1):
+        _require(e, ("model", "input_per_million", "output_per_million"), PRICES_FILE, i)
+        values = []
+        for name in ("input_per_million", "output_per_million"):
+            try:
+                number = Decimal(str(e[name]))
+            except InvalidOperation:
+                raise ConfigError(f"{PRICES_FILE} entry {i}: {name} is not a number") from None
+            if number < 0:
+                raise ConfigError(f"{PRICES_FILE} entry {i}: {name} must not be negative")
+            values.append(str(number))
+        conn.execute(
+            "INSERT INTO config_llm_prices (model, input_per_million, output_per_million, "
+            "verified_on) VALUES (?, ?, ?, ?) ON CONFLICT (model) DO UPDATE SET "
+            "input_per_million = excluded.input_per_million, "
+            "output_per_million = excluded.output_per_million, verified_on = excluded.verified_on",
+            (str(e["model"]).strip(), values[0], values[1], str(e.get("verified_on", ""))),
+        )
+    return len(entries)
+
+
 def seed_config(conn: sqlite3.Connection, config_dir: Path) -> dict[str, int]:
-    """Load all four configuration files into the database in one transaction.
+    """Load all six configuration files into the database in one transaction.
 
     If any file is invalid, nothing is written.
 
     Args:
         conn: An open connection whose schema already exists.
-        config_dir: Folder containing the four YAML files.
+        config_dir: Folder containing the YAML files.
 
     Returns:
         Number of entries processed per file, for example ``{"matrix": 5, ...}``.
@@ -195,6 +250,8 @@ def seed_config(conn: sqlite3.Connection, config_dir: Path) -> dict[str, int]:
             "doctypes": _seed_doctypes(conn, config_dir),
             "currencies": _seed_currencies(conn, config_dir),
             "params": _seed_params(conn, config_dir),
+            "catalog": _seed_catalog(conn, config_dir),
+            "llm_prices": _seed_llm_prices(conn, config_dir),
         }
     logger.info("Config seeded from %s: %s", config_dir, counts)
     return counts

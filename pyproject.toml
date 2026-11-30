@@ -7,7 +7,7 @@ name = "reconmind"
 version = "0.1.0"
 description = "Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna capstone)"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dynamic = ["dependencies"]
 
 [tool.setuptools.dynamic]
@@ -17,7 +17,7 @@ dependencies = { file = ["requirements.txt"] }
 where = ["src"]
 
 [tool.setuptools.package-data]
-reconmind = ["db/*.sql"]
+reconmind = ["db/*.sql", "ai/prompts/*.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

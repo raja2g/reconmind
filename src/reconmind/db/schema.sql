@@ -1,5 +1,6 @@
--- ReconMind AI database schema, version 3 (SQLite). Version 2 added the append-only triggers;
--- version 3 widened the exceptions table (money columns, hints, flags, candidates, run links).
+-- ReconMind AI database schema, version 4 (SQLite). Version 2 added the append-only triggers;
+-- version 3 widened the exceptions table (money columns, hints, flags, candidates, run links);
+-- version 4 added the exception catalog, LLM prices and the LLM response cache.
 --
 -- Design rules:
 --   * Every imported transaction is stored (Blueprint D5). Source status is kept
@@ -59,6 +60,37 @@ CREATE TABLE IF NOT EXISTS config_params (
     key         TEXT PRIMARY KEY,
     value       TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS config_exception_catalog (
+    code             TEXT    PRIMARY KEY,
+    name             TEXT    NOT NULL,
+    signals          TEXT    NOT NULL,
+    detectable       INTEGER NOT NULL CHECK (detectable IN (0, 1)),
+    force_sme        INTEGER NOT NULL CHECK (force_sme IN (0, 1)),
+    default_action   TEXT    NOT NULL CHECK (default_action IN ('PostPL', 'WaitDocs', 'ReportCoE')),
+    expected_comment TEXT    NOT NULL DEFAULT '',
+    base_evidence    REAL    NOT NULL CHECK (base_evidence BETWEEN 0 AND 1)
+);
+
+-- USD per one million tokens, stored as exact decimal text. Checked by the owner on the
+-- provider's pricing page; the budget guard refuses to call a model with no entry.
+CREATE TABLE IF NOT EXISTS config_llm_prices (
+    model              TEXT PRIMARY KEY,
+    input_per_million  TEXT NOT NULL,
+    output_per_million TEXT NOT NULL,
+    verified_on        TEXT NOT NULL DEFAULT ''
+);
+
+-- Responses of earlier LLM calls, keyed by a hash of model, prompt version and input.
+CREATE TABLE IF NOT EXISTS llm_cache (
+    cache_key      TEXT PRIMARY KEY,
+    model          TEXT NOT NULL,
+    prompt_version TEXT NOT NULL DEFAULT '',
+    response_text  TEXT NOT NULL,
+    tokens_in      INTEGER NOT NULL DEFAULT 0,
+    tokens_out     INTEGER NOT NULL DEFAULT 0,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 -- --------------------------------------------------------- reconciliation

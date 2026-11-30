@@ -24,3 +24,12 @@ params:
   - key: date_order
     value: dmy
     description: "dmy or mdy: how ambiguous slash dates such as 03/04/2026 are read"
+  - key: llm_max_output_tokens
+    value: 4000
+    description: "Upper limit of output tokens per call; reasoning models count hidden reasoning inside it"
+  - key: llm_max_attempts
+    value: 2
+    description: "Attempts to get a valid structured answer per exception (the second repeats with the errors)"
+  - key: llm_retry_attempts
+    value: 3
+    description: "Attempts per call when the provider reports a temporary error (rate limit, timeout)"
