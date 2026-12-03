@@ -9,6 +9,7 @@ Package layout, built step by step (see Blueprint v1):
     ingest         read, validate and store SAP exports (CSV and Excel)
     rules          deterministic reconciliation rules (matching; the accounting authority)
     ai             LLM client, budget guard, prompts and structured outputs
+    mcp_server     MCP server: policy search (RAG), category catalog, netting check
     (later steps)  ingest, rules, ai, agent, approvals, evaluation, ui
 
 This file holds no runtime logic, so it has no logger. It only exposes the version.

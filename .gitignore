@@ -23,6 +23,7 @@ logs/*
 !logs/.gitkeep
 
 # Generated vector indexes and caches
+data/kb_index*.json
 chroma/
 .cache/
 

@@ -2,7 +2,7 @@
 
 Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna GenAI capstone).
 
-Status: Day 7 done (LLM client, budget guard, structured output). The full README is written at the end.
+Status: Day 8 done (knowledge base and MCP server, run locally). The full README is written at the end.
 
 ## Quick start
 
@@ -88,3 +88,15 @@ business rules (catalog codes, E04/E05/E10 only on an SME instruction, a rationa
 and converted to a Pydantic object; an invalid reply is retried once with the broken rules listed. SAP
 text is sent as data, and the system prompt tells the model never to obey instructions found in it.
 Every attempt is written to `agent_runs` with tokens, cost, latency and outcome. The AI changes no data.
+
+## Knowledge base and MCP server (limited RAG)
+
+    python -m reconmind.mcp_server.build_index        # build data/kb_index.json from kb/*.md
+    python scripts/mcp_smoke_test.py                  # start the server over stdio and call every tool
+
+The server exposes three read-only tools through MCP: `search_policy_kb` (cited passages from the ten policy
+documents in `kb/`, or "not found"), `get_category_catalog` (E01 to E10) and `validate_netting` (exact check
+that a proposed set of documents nets to zero). The tools are plain functions in `reconmind/mcp_server/tools.py`;
+`server.py` only registers them. `RAG_EMBEDDER=tfidf` (default) is offline and free; `RAG_EMBEDDER=openai` uses
+an OpenAI embedding model (set `OPENAI_API_KEY`, then rebuild the index). Retrieval is vector search only, with
+a similarity threshold: a question the documents do not cover returns found=false and the agent must say so.

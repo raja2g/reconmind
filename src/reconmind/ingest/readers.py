@@ -112,7 +112,7 @@ def read_table(path: Path) -> RawTable:
         else:
             with pd.ExcelFile(path, engine="openpyxl") as workbook:
                 sheet = PREFERRED_SHEET if PREFERRED_SHEET in workbook.sheet_names else 0
-                frame = workbook.parse(sheet, dtype=object, na_filter=False)
+                frame = pd.read_excel(workbook, sheet_name=sheet, dtype=object, na_filter=False)
     except pd.errors.EmptyDataError as error:
         raise ReaderError(f"File is empty: {path.name}") from error
     except Exception as error:  # corrupt zip, wrong encoding, locked file and so on
