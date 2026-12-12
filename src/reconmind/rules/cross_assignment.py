@@ -105,8 +105,14 @@ def _net(result: GroupResult) -> int:
 
 
 def _group_text(result: GroupResult) -> str:
-    """All line texts of the leftover documents, normalised and joined."""
-    return " ".join(normalise(line.text) for u in _units(result) for line in u.lines)
+    """The searchable text of a group: its leftover line texts plus the group's own assignment.
+
+    The assignment is included because an invoice may carry the contract number in its assignment
+    field instead of its text. Everything is normalised (upper case, letters and digits only).
+    """
+    parts = [normalise(line.text) for u in _units(result) for line in u.lines]
+    parts.append(normalise(result.assignment))
+    return " ".join(parts)
 
 
 def _add_candidate(found: CrossResult, group_key: str, other: str, basis: str) -> None:

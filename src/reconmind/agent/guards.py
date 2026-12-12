@@ -50,6 +50,11 @@ def candidate_keys(agent_input: Any) -> set[str]:
     return keys
 
 
+def _source_file(source: object) -> str:
+    """'Exception_Catalog.md#e03-section' -> 'exception_catalog.md' (the model cites sections, retrieval names files)."""
+    return str(source).split("#", 1)[0].strip().lower()
+
+
 @dataclass
 class Verdict:
     flags: list[str] = field(default_factory=list)
@@ -105,7 +110,8 @@ def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str
         key = None
 
     cited = analysis.get("cited_sources") or []
-    if policy_sources and any(source not in policy_sources for source in cited):
+    known = {_source_file(s) for s in (policy_sources or set())}
+    if known and any(_source_file(source) not in known for source in cited):
         flags.append("CITATION_NOT_RETRIEVED")
 
     total = supports + contradicts

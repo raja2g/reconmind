@@ -76,3 +76,10 @@ def test_citation_must_have_been_retrieved():
 
 def test_bad_confidence_value_is_treated_as_zero():
     assert "LOW_CONFIDENCE" in evaluate(dict(GOOD, confidence="n/a"), {}).flags
+
+
+def test_citation_matches_file_part_ignoring_section_and_case():
+    answer = dict(GOOD, cited_sources=["Exception_Catalog.md#e03-invoice-posting-is-missing"])
+    assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, {"exception_catalog.md"}).flags
+    other = dict(GOOD, cited_sources=["secret_rules.md#x"])
+    assert "CITATION_NOT_RETRIEVED" in evaluate(other, {}, {"exception_catalog.md"}).flags
