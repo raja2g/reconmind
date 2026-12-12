@@ -29,6 +29,7 @@ def _load_dotenv() -> None:
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
+            value = value.split(" #", 1)[0]
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
@@ -48,8 +49,8 @@ def main() -> int:
     parser.add_argument("--args", default="{}")
     options = parser.parse_args()
 
-    url = os.environ.get("MCP_SERVER_URL", "").strip()
-    token = os.environ.get("MCP_AUTH_TOKEN", "")
+    url = (os.environ.get("MCP_SERVER_URL") or os.environ.get("MCP_URL") or "").strip()
+    token = os.environ.get("MCP_AUTH_TOKEN") or os.environ.get("MCP_TOKEN") or ""
     if not url or not token:
         print("Set MCP_SERVER_URL and MCP_AUTH_TOKEN in .env first.")
         return 2

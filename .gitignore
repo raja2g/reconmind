@@ -31,3 +31,13 @@ chroma/
 .vscode/
 .idea/
 .DS_Store
+
+HANDOVER.md
+docs/day10_probe.txt
+apply_day10.py
+apply_day9.py
+probe_day10.py
+src/reconmind/ai/mcp_client.py.bak_day10
+src/reconmind/settings.py.bak_day10
+tests/test_mcp_client.py.bak_day10
+scripts/mcp_remote_check.py.bak_day10

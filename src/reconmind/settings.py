@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 APP_ENVS = ("dev", "test", "prod")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 LLM_MODES = ("live", "replay", "mock")
-MCP_MODES = ("local", "remote")
+MCP_MODES = ('auto', 'local', 'remote')
 
 _TRUE_WORDS = frozenset({"1", "true", "yes", "on"})
 _FALSE_WORDS = frozenset({"0", "false", "no", "off"})

@@ -1,0 +1,168 @@
+"""The agent nodes and the sequential runner, with every dependency faked (no database, model or network)."""
+import json
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+
+from reconmind.agent.deps import AgentDeps
+from reconmind.agent.graph import run_agent, run_pipeline
+
+AGENT_INPUT = {
+    "exception": {"rule_reason": "AMOUNT_DIFF", "suggested_category": "E03", "hints": ["INVOICE_AS_CREDIT"]},
+    "candidates": [{"group_key": "G1"}],
+}
+GOOD_ANALYSIS = {
+    "category_code": "E03", "confidence": 0.8, "rationale": "r",
+    "evidence": [{"fact": "a", "supports": True}], "proposed_match_group_key": None, "cited_sources": ["policy_a"],
+}
+
+
+class FakeRequest:
+    def __init__(self, user):
+        self.user = user
+        self.system, self.model, self.prompt_version, self.max_output_tokens = "s", "m", "v", 10
+
+
+class FakeLLM:
+    mode = "mock"
+
+    def __init__(self):
+        self.users = []
+
+    def complete(self, request):
+        self.users.append(request.user)
+        return "ok"
+
+
+def make(analysis=GOOD_ANALYSIS, status="SUCCESS", policy=None, build=None, analyze=None, max_calls=4):
+    calls = []
+    llm = FakeLLM()
+
+    def policy_call(name, arguments):
+        calls.append((name, arguments))
+        if policy is not None:
+            return policy(name, arguments)
+        if name == "search_policy_kb":
+            return {"found": True, "results": [{"source": "policy_a", "text": "T" * 1000, "score": 0.5}]}
+        return {"code": arguments.get("code"), "name": "x"}
+
+    def default_analyze(conn, client, exception_id, config, *, sme_instruction="", loop=0):
+        client.complete(FakeRequest(json.dumps({"base": 1})))
+        return SimpleNamespace(status=status, analysis=analysis, problems=[], attempts=1,
+                               cost_usd=Decimal("0.001"), run_ids=[7])
+
+    deps = AgentDeps(
+        conn=None, llm=llm, config=None, policy_call=policy_call, max_tool_calls=max_calls,
+        build_input=build or (lambda conn, eid, instr, loop: AGENT_INPUT), analyze=analyze or default_analyze,
+    )
+    return deps, calls, llm
+
+
+def test_happy_path_routes_to_sme():
+    deps, calls, llm = make()
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert state["route"] == "AWAITING_SME" and state["status"] == "SUCCESS"
+    assert state["final"]["category_code"] == "E03" and state["final"]["score"] == 0.8
+    assert state["run_ids"] == [7] and state["cost_usd"] == "0.001"
+
+
+def test_policy_and_catalog_tools_are_called_and_reach_the_model():
+    deps, calls, llm = make()
+    run_pipeline(deps, {"exception_id": 5})
+    assert [c[0] for c in calls] == ["search_policy_kb", "get_category_catalog"]
+    sent = json.loads(llm.users[0])
+    assert sent["base"] == 1 and "policy_excerpts" in sent and "tool_findings" in sent
+    assert len(sent["policy_excerpts"][0]["text"]) < 500  # excerpts are clipped
+
+
+def test_policy_query_uses_the_exception_facts():
+    deps, calls, _ = make()
+    run_pipeline(deps, {"exception_id": 5})
+    query = calls[0][1]["query"]
+    assert "AMOUNT_DIFF" in query and "E03" in query
+
+
+def test_tool_call_cap_is_respected():
+    deps, calls, _ = make(max_calls=1)
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert len(calls) == 1 and state["tool_calls"] == 1
+
+
+def test_policy_failure_does_not_stop_the_analysis():
+    def broken(name, arguments):
+        raise ConnectionError("down")
+
+    deps, calls, llm = make(policy=broken)
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert state["route"] == "AWAITING_SME"
+    assert "POLICY_UNAVAILABLE" in state["flags"] and "CATALOG_UNAVAILABLE" in state["flags"]
+    assert "policy_excerpts" not in json.loads(llm.users[0])
+
+
+def test_policy_not_found_is_flagged():
+    deps, _, _ = make(policy=lambda n, a: {"found": False, "results": [], "message": "none"})
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert "POLICY_NOT_FOUND" in state["flags"]
+
+
+def test_e01_with_unknown_group_key_is_flagged_and_dropped():
+    analysis = dict(GOOD_ANALYSIS, category_code="E01", proposed_match_group_key="G9")
+    deps, _, _ = make(analysis=analysis)
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert state["final"]["proposed_match_group_key"] is None
+    assert "PROPOSED_KEY_NOT_A_CANDIDATE" in state["flags"]
+    assert state["analysis"]["proposed_match_group_key"] == "G9"  # the raw answer is kept
+
+
+def test_invalid_output_routes_to_error():
+    deps, _, _ = make(analysis=None, status="INVALID_OUTPUT")
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert state["route"] == "ERROR" and state["final"] is None
+
+
+def test_budget_stop_has_its_own_route():
+    deps, _, _ = make(analysis=None, status="BUDGET_STOP")
+    assert run_pipeline(deps, {"exception_id": 5})["route"] == "BUDGET_STOP"
+
+
+def test_unknown_exception_skips_everything_else():
+    def missing(conn, eid, instr, loop):
+        raise LookupError("nope")
+
+    deps, calls, _ = make(build=missing)
+    state = run_pipeline(deps, {"exception_id": 404})
+    assert state["route"] == "NOT_FOUND" and calls == []
+
+
+def test_unexpected_analysis_crash_becomes_an_error_route():
+    def crash(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    deps, _, _ = make(analyze=crash)
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert state["route"] == "ERROR" and "RuntimeError" in state["problems"][0]
+
+
+def test_state_is_json_serialisable():
+    deps, _, _ = make()
+    state = run_pipeline(deps, {"exception_id": 5})
+    state.pop("agent_input")
+    json.dumps(state)
+
+
+def test_run_agent_without_langgraph_uses_the_pipeline(monkeypatch):
+    deps, _, _ = make()
+    state = run_agent(deps, 5, use_graph=False)
+    assert state["engine"] == "pipeline" and state["route"] == "AWAITING_SME"
+
+
+def test_graph_and_pipeline_agree():
+    pytest.importorskip("langgraph")
+    deps, _, _ = make()
+    graph_state = run_agent(deps, 5, use_graph=True)
+    deps2, _, _ = make()
+    plain = run_agent(deps2, 5, use_graph=False)
+    assert graph_state["engine"] == "langgraph"
+    for key in ("route", "status", "final", "tool_calls", "flags"):
+        assert graph_state[key] == plain[key]
