@@ -1,4 +1,4 @@
-﻿"""Day 12: what each screen does, with Streamlit replaced by a recorder (so no browser is needed).
+"""Day 12: what each screen does, with Streamlit replaced by a recorder (so no browser is needed).
 
 This tests the logic of the pages (which data they read, which service calls a click makes). It cannot show how the
 screens look: run `streamlit run app.py` for that.
@@ -6,6 +6,7 @@ screens look: run `streamlit run app.py` for that.
 import importlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -53,6 +54,7 @@ class FakeSt:
         return [self] * len(labels)
 
     def expander(self, *args, **kwargs):
+        self.calls.append(("expander", args))
         return self
 
     def spinner(self, *args, **kwargs):
@@ -159,7 +161,7 @@ def add_exc(conn, group_key, assignment, tx_ids, candidate=None, status="AWAITIN
 def pair(db):
     lease = add_tx(db, "1000000017", "LEASING", -75000, "VOLVO XC90")
     invoice = add_tx(db, "5100000018", "INVOICE", 75000, "PO4500456/2026")
-    evidence = {"flags": ["PROPOSED_KEY_NOT_A_CANDIDATE", "LOW_CONFIDENCE"],
+    evidence = {"flags": ["PROPOSED_SET_DOES_NOT_NET", "LOW_CONFIDENCE"],
                 "netting": {INVOICE_KEY: {"valid": True, "total": "0.00", "currency": "EUR"}},
                 "evidence": [{"fact": "Rule reason is EXACT_UNCORROBORATED", "supports": True}]}
     first = add_exc(db, LEASE_KEY, "VOLVO XC90", [lease], candidate=INVOICE_KEY, key=INVOICE_KEY, corr="c1",
@@ -168,9 +170,9 @@ def pair(db):
     return db, first, second
 
 
-def make_ctx(pages, db, llm_mode="mock"):
+def make_ctx(pages, db, llm_mode="mock", root=None):
     settings = SimpleNamespace(llm_mode=llm_mode, mcp_mode="local", llm_budget_usd=4.0)
-    return pages.Ctx(db, settings, None, "tester", "typed")
+    return pages.Ctx(db, settings, root, "tester", "typed")
 
 
 def render(fn, ctx):
@@ -268,11 +270,11 @@ def test_detail_shows_flags_preview_and_evidence(ui, pair):
     fake, pages = ui
     fake.session_state["selected_exception"] = pair[1]
     assert render(pages.page_detail, make_ctx(pages, pair[0])) == "done"
-    assert any("PROPOSED_KEY_NOT_A_CANDIDATE" in t for t in fake.texts("error"))      # hard flag
+    assert any("PROPOSED_SET_DOES_NOT_NET" in t for t in fake.texts("error"))      # hard flag
     assert any("LOW_CONFIDENCE" in t for t in fake.texts("warning"))               # soft flag
     assert any("clear 2 lines" in t for t in fake.texts("success"))                # what approving will do
     assert ("button", ("Approve and clear", f"approve_{pair[1]}")) in fake.calls
-    assert any("adds up to zero" in t for t in fake.texts("markdown"))
+    assert any("add up to zero" in t for t in fake.texts("markdown"))
     assert any("Netting only proves the arithmetic" in t for t in fake.texts("caption"))
 
 
@@ -398,3 +400,47 @@ def test_audit_and_history_tabs_render(ui, pair):
     fake.inputs = {"history_query": "5100000018"}
     assert render(pages.page_held, make_ctx(pages, db)) == "done"
     assert any("Line 2" in t for t in fake.texts("markdown"))
+
+
+# ---------------------------------------------------------------- screen 5
+def _result(mode, ok=True, cost=0.0):
+    from reconmind.evaluation.scoring import summarise
+
+    items = [
+        {"set": "hard", "case": "H01", "tags": ["format", "e01"], "documents": ["1"], "expected_category": "E01",
+         "expected_group_key": "1001|26001000|PO1", "answer_category": "E01" if ok else "E03",
+         "answer_group_key": "1001|26001000|PO1" if ok else None, "ok": ok, "found": True, "route": "AWAITING_SME",
+         "exception_id": 1, "flags": [], "cost_usd": cost, "problems": []},
+        {"set": "baseline", "case": None, "tags": ["baseline"], "documents": [], "expected_category": "E03",
+         "expected_group_key": None, "answer_category": "E03", "ok": True, "found": True, "route": "AWAITING_SME",
+         "exception_id": 2, "flags": [], "cost_usd": cost, "problems": []},
+    ]
+    return {"mode": mode, "model": "m", "created_at": "now", "items": items, "summary": summarise(items), "cost_usd": cost}
+
+
+def _write_results(folder, **files):
+    target = Path(folder) / "data" / "eval"
+    target.mkdir(parents=True)
+    for name, content in files.items():
+        (target / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
+
+
+def test_the_evaluation_screen_explains_how_to_run_when_there_are_no_results(ui, db):
+    fake, pages = ui
+    with tempfile.TemporaryDirectory() as folder:
+        assert render(pages.page_eval, make_ctx(pages, db, root=Path(folder))) == "done"
+    assert any("No evaluation has been run" in t for t in fake.texts("info"))
+    assert any("run_eval.py --mode mock" in t for t in fake.texts("code"))
+
+
+def test_the_evaluation_screen_shows_both_modes_and_adds_up_the_spend(ui, db):
+    fake, pages = ui
+    with tempfile.TemporaryDirectory() as folder:
+        _write_results(folder, latest_mock=_result("mock"), latest_live=_result("live", ok=False, cost=0.05),
+                       run_live_20261213_100000=_result("live", cost=0.05))
+        assert render(pages.page_eval, make_ctx(pages, db, root=Path(folder))) == "done"
+    metrics = [args for name, args in fake.calls if name == "metric"]
+    assert ("Spent by evaluation runs", "$0.0500") in metrics and ("Left", "$3.9500") in metrics
+    assert ("Hard cases right", "1 of 1") in metrics and ("Hard cases right", "0 of 1") in metrics
+    assert any(name == "dataframe" for name, _ in fake.calls)
+    assert any("Wrong or missing answers (live)" in str(args) for name, args in fake.calls if name == "expander")

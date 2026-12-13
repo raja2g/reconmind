@@ -10,8 +10,9 @@ from typing import Any
 
 HARD_FLAGS = frozenset({
     "PROPOSED_KEY_NOT_A_CANDIDATE", "PROPOSED_SET_DOES_NOT_NET", "KEY_ON_NON_E01",
-    "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE",
+    "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE", "NO_RULE_HINT_BUT_CLASSIFIED",
 })
+POLICY_PREFIX = "policy_excerpts."
 NETTING_LINE_KEYS = ("doc_no", "role", "amount", "currency")
 
 
@@ -72,8 +73,16 @@ def netting_lines(agent_input: Any, group_key: str) -> list[dict[str, Any]] | No
 
 
 def _source_file(source: object) -> str:
-    """'Exception_Catalog.md#e03-section' -> 'exception_catalog.md' (the model cites sections, retrieval names files)."""
-    return str(source).split("#", 1)[0].strip().lower()
+    """'policy_excerpts.Exception_Catalog.md#e03' -> 'exception_catalog.md' (the model cites sections, retrieval names files)."""
+    name = str(source).split("#", 1)[0].strip().lower()
+    return name[len(POLICY_PREFIX):] if name.startswith(POLICY_PREFIX) else name
+
+
+def no_rule_hint(agent_input: Any) -> bool:
+    """True when the rule engine could not suggest any category for this exception (the input has an exception section
+    and it carries no suggested_category)."""
+    exception = agent_input.get("exception") if isinstance(agent_input, dict) else None
+    return isinstance(exception, dict) and not exception.get("suggested_category")
 
 
 @dataclass
@@ -109,6 +118,8 @@ def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str
 
     if code == "UNDETERMINED":
         flags.append("UNDETERMINED")
+    elif no_rule_hint(agent_input):
+        flags.append("NO_RULE_HINT_BUT_CLASSIFIED")  # the rules could not classify it; the model should not guess
     if confidence < min_confidence:
         flags.append("LOW_CONFIDENCE")
 
@@ -142,7 +153,8 @@ def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str
 
     cited = analysis.get("cited_sources") or []
     known_sources = {_source_file(s) for s in (policy_sources or set())}
-    if known_sources and any(_source_file(source) not in known_sources for source in cited):
+    cited_documents = [name for name in (_source_file(s) for s in cited) if name.endswith(".md")]  # ignore input fields
+    if known_sources and any(name not in known_sources for name in cited_documents):
         flags.append("CITATION_NOT_RETRIEVED")
 
     total = supports + contradicts

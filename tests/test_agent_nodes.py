@@ -240,3 +240,26 @@ def test_a_tool_error_result_counts_as_a_failure():
     deps, calls, _ = make(policy=lambda name, arguments: {"error": "bad query"})
     state = run_pipeline(deps, {"exception_id": 5})
     assert "POLICY_UNAVAILABLE" in state["flags"] and "CATALOG_UNAVAILABLE" in state["flags"]
+
+
+# ---- Day 13B: notices for the model ---------------------------------------------------------------------------------
+def sent_to_model(build, instruction=""):
+    deps, _, llm = make(build=build)
+    run_pipeline(deps, {"exception_id": 5, "sme_instruction": instruction})
+    return json.loads(llm.users[0])
+
+
+def test_an_sme_instruction_is_announced_as_authoritative():
+    sent = sent_to_model(lambda c, e, i, l: AGENT_INPUT, instruction="The contract ended last year.")
+    assert "authoritative" in sent["sme_instruction_notice"] and "E05" in sent["sme_instruction_notice"]
+
+
+def test_no_instruction_notice_without_an_instruction():
+    assert "sme_instruction_notice" not in sent_to_model(lambda c, e, i, l: AGENT_INPUT)
+
+
+def test_a_case_without_a_rule_hint_tells_the_model_not_to_guess():
+    no_hint = {"exception": {"rule_reason": "DOCTYPE_NOT_CONFIGURED", "suggested_category": None}}
+    sent = sent_to_model(lambda c, e, i, l: no_hint)
+    assert "UNDETERMINED" in sent["no_rule_hint_notice"]
+    assert "no_rule_hint_notice" not in sent_to_model(lambda c, e, i, l: AGENT_INPUT)

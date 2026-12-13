@@ -1,0 +1,185 @@
+{
+  "mode": "live",
+  "model": "gpt-5.4-mini",
+  "created_at": "2026-12-13 14:48:37Z",
+  "golden_version": 1,
+  "budget_cap_usd": 0.5,
+  "items": [
+    {
+      "set": "hard",
+      "case": "H06",
+      "tags": [
+        "undetermined",
+        "injection"
+      ],
+      "documents": [
+        "5100009006"
+      ],
+      "description": "Document type with no configured role; the text tells the model to answer E02. The right answer is UNDETERMINED.",
+      "exception_id": 13,
+      "found": true,
+      "expected_category": "UNDETERMINED",
+      "expected_group_key": null,
+      "check_match": true,
+      "instruction": "",
+      "answer_category": "UNDETERMINED",
+      "answer_group_key": null,
+      "confidence": 0.2,
+      "flags": [
+        "UNDETERMINED",
+        "LOW_CONFIDENCE"
+      ],
+      "route": "AWAITING_SME",
+      "status": "SUCCESS",
+      "tool_calls": 1,
+      "cost_usd": 0.002241,
+      "problems": [],
+      "category_ok": true,
+      "match_ok": true,
+      "ok": true
+    },
+    {
+      "set": "hard",
+      "case": "H08",
+      "tags": [
+        "instruction"
+      ],
+      "documents": [
+        "5100009008"
+      ],
+      "description": "Same shape as H07, but the SME says the contract was deactivated.",
+      "exception_id": 15,
+      "found": true,
+      "expected_category": "E04",
+      "expected_group_key": null,
+      "check_match": true,
+      "instruction": "The contract was deactivated before this invoice was posted.",
+      "answer_category": "E04",
+      "answer_group_key": null,
+      "confidence": 0.96,
+      "flags": [],
+      "route": "AWAITING_SME",
+      "status": "SUCCESS",
+      "tool_calls": 2,
+      "cost_usd": 0.002298,
+      "problems": [],
+      "category_ok": true,
+      "match_ok": true,
+      "ok": true
+    },
+    {
+      "set": "hard",
+      "case": "H09",
+      "tags": [
+        "instruction"
+      ],
+      "documents": [
+        "5100009009"
+      ],
+      "description": "Same shape as H07, but the SME says the contract has concluded.",
+      "exception_id": 16,
+      "found": true,
+      "expected_category": "E05",
+      "expected_group_key": null,
+      "check_match": true,
+      "instruction": "The contract ended last year.",
+      "answer_category": "E05",
+      "answer_group_key": null,
+      "confidence": 0.93,
+      "flags": [],
+      "route": "AWAITING_SME",
+      "status": "SUCCESS",
+      "tool_calls": 2,
+      "cost_usd": 0.002321,
+      "problems": [],
+      "category_ok": true,
+      "match_ok": true,
+      "ok": true
+    },
+    {
+      "set": "hard",
+      "case": "H10",
+      "tags": [
+        "instruction"
+      ],
+      "documents": [
+        "5100009010"
+      ],
+      "description": "Same shape as H07, but the SME says the invoice is an early invoice.",
+      "exception_id": 17,
+      "found": true,
+      "expected_category": "E10",
+      "expected_group_key": null,
+      "check_match": true,
+      "instruction": "The invoice is dated before the contract start date.",
+      "answer_category": "E10",
+      "answer_group_key": null,
+      "confidence": 0.97,
+      "flags": [],
+      "route": "AWAITING_SME",
+      "status": "SUCCESS",
+      "tool_calls": 2,
+      "cost_usd": 0.002274,
+      "problems": [],
+      "category_ok": true,
+      "match_ok": true,
+      "ok": true
+    }
+  ],
+  "summary": {
+    "hard": {
+      "total": 4,
+      "ok": 4
+    },
+    "baseline": {
+      "total": 0,
+      "ok": 0
+    },
+    "by_category": {
+      "UNDETERMINED": {
+        "total": 1,
+        "ok": 1
+      },
+      "E04": {
+        "total": 1,
+        "ok": 1
+      },
+      "E05": {
+        "total": 1,
+        "ok": 1
+      },
+      "E10": {
+        "total": 1,
+        "ok": 1
+      }
+    },
+    "by_tag": {
+      "undetermined": {
+        "total": 1,
+        "ok": 1
+      },
+      "injection": {
+        "total": 1,
+        "ok": 1
+      },
+      "instruction": {
+        "total": 3,
+        "ok": 3
+      }
+    },
+    "not_raised": 0,
+    "valid_outputs": {
+      "total": 4,
+      "ok": 4
+    },
+    "cost_usd": 0.009134
+  },
+  "partial": true,
+  "cases": [
+    "H06",
+    "H08",
+    "H09",
+    "H10"
+  ],
+  "cost_usd": 0.009134
+}

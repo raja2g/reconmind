@@ -68,9 +68,9 @@ def test_key_on_other_category_is_dropped():
 
 
 def test_citation_must_have_been_retrieved():
-    answer = dict(GOOD, cited_sources=["policy_x"])
-    assert "CITATION_NOT_RETRIEVED" in evaluate(answer, {}, {"policy_y"}).flags
-    assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, {"policy_x"}).flags
+    answer = dict(GOOD, cited_sources=["policy_x.md"])
+    assert "CITATION_NOT_RETRIEVED" in evaluate(answer, {}, {"policy_y.md"}).flags
+    assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, {"policy_x.md"}).flags
     assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, set()).flags
 
 
@@ -122,3 +122,35 @@ def test_set_that_does_not_net_drops_the_key_and_halves_the_score():
 def test_missing_netting_result_is_flagged_but_the_key_is_kept():
     verdict = evaluate(E01_ANSWER, NET_INPUT, netting={})
     assert verdict.proposed_match_group_key == "G1" and "NETTING_UNCHECKED" in verdict.flags
+
+
+# ---- Day 13B: no rule hint, citation noise ------------------------------------------------------------------------
+NO_HINT_INPUT = {"exception": {"rule_reason": "DOCTYPE_NOT_CONFIGURED", "suggested_category": None}}
+HINT_INPUT = {"exception": {"rule_reason": "NO_LEASING_SIDE", "suggested_category": "E08"}}
+
+
+def test_a_category_chosen_when_the_rules_gave_none_is_flagged_and_halves_the_score():
+    verdict = evaluate(dict(GOOD, category_code="E08"), NO_HINT_INPUT)
+    assert "NO_RULE_HINT_BUT_CLASSIFIED" in verdict.flags
+    assert verdict.score == round(0.8 * 0.5, 2)
+
+
+def test_undetermined_is_the_right_answer_when_the_rules_gave_no_hint():
+    flags = evaluate(dict(GOOD, category_code="UNDETERMINED", confidence=0.2), NO_HINT_INPUT).flags
+    assert "NO_RULE_HINT_BUT_CLASSIFIED" not in flags
+
+
+def test_no_flag_when_the_rules_gave_a_hint_or_there_is_no_exception_section():
+    assert "NO_RULE_HINT_BUT_CLASSIFIED" not in evaluate(GOOD, HINT_INPUT).flags
+    assert "NO_RULE_HINT_BUT_CLASSIFIED" not in evaluate(GOOD, {}).flags
+
+
+def test_citations_of_input_fields_and_the_policy_prefix_are_not_flagged():
+    answer = dict(GOOD, cited_sources=["catalog.E08", "exception.rule_reason=NO_LEASING_SIDE", "lines",
+                                       "policy_excerpts.Exception_Catalog.md#e08-section"])
+    assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, {"exception_catalog.md"}).flags
+
+
+def test_a_cited_document_that_was_not_retrieved_is_still_flagged():
+    answer = dict(GOOD, cited_sources=["policy_excerpts.secret_rules.md#x"])
+    assert "CITATION_NOT_RETRIEVED" in evaluate(answer, {}, {"exception_catalog.md"}).flags
