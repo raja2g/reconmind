@@ -1,9 +1,11 @@
-"""The six steps of the agent. Each node takes the state and returns only the keys it changes.
+"""The steps of the agent. Each node takes the state and returns only the keys it changes.
 
-load_exception -> retrieve_policy -> investigate -> classify -> validate -> route
+load_exception -> retrieve_policy -> investigate -> classify -> verify_netting -> validate -> route
 
-Investigation is rule-driven (Python decides which tools to call, at most deps.max_tool_calls). The model does not choose tools:
-it classifies. That keeps cost and behaviour predictable and works with the mock model.
+Investigation is rule-driven (Python decides which tools to call). The model does not choose tools: it classifies.
+Before the model answers, at most deps.max_tool_calls tools run (policy search, catalog entry, netting checks of the
+candidate groups). After it answers, an E01 proposal is verified with validate_netting; that one call is allowed even
+when the cap was reached, because it checks the answer rather than gathering facts.
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ from reconmind.agent.deps import AgentDeps
 from reconmind.agent.enrich import EnrichedLLM
 from reconmind.agent.state import (
     ROUTE_BUDGET, ROUTE_ERROR, ROUTE_NOT_FOUND, ROUTE_SME,
-    STATUS_BUDGET_STOP, STATUS_ERROR, STATUS_INVALID, STATUS_NOT_FOUND, STATUS_SUCCESS,
+    STATUS_BUDGET_STOP, STATUS_ERROR, STATUS_NOT_FOUND, STATUS_SUCCESS,
 )
 
 CATEGORY_CODE = re.compile(r"^E(0[1-9]|10)$")
@@ -54,6 +56,10 @@ def _to_dict(analysis: Any) -> dict[str, Any] | None:
     return dict(vars(analysis))
 
 
+def _unique(items: list[str]) -> list[str]:
+    return list(dict.fromkeys(items))
+
+
 def policy_query(agent_input: dict[str, Any]) -> str:
     reason = guards.find_value(agent_input, "rule_reason")
     category = guards.find_value(agent_input, "suggested_category")
@@ -69,11 +75,27 @@ def policy_query(agent_input: dict[str, Any]) -> str:
 
 
 def _call(deps: AgentDeps, name: str, arguments: dict) -> tuple[Any, str | None]:
-    """Call a policy tool. Returns (result, None) or (None, error-type-name). Never raises."""
+    """Call a tool. Returns (result, None) or (None, error-name). Never raises.
+
+    The tool layer reports input errors as {"error": "..."} instead of raising, so that shape counts as a failure too.
+    """
     try:
-        return deps.policy_call(name, arguments), None
+        result = deps.policy_call(name, arguments)
     except Exception as exc:  # noqa: BLE001 - a failed tool must not stop the analysis
         return None, type(exc).__name__
+    if isinstance(result, dict) and set(result) == {"error"}:
+        return None, "ToolError"
+    return result, None
+
+
+def _netting_summary(result: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "valid": result.get("valid") is True,
+        "reasons": _clip(list(result.get("reasons") or [])),
+        "total": result.get("total"),
+        "currency": result.get("currency"),
+        "match_type": result.get("match_type"),
+    }
 
 
 def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
@@ -85,7 +107,7 @@ def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
             agent_input = build(deps.conn, state["exception_id"], state.get("sme_instruction", ""), state.get("loop", 0))
         except LookupError:
             return {"status": STATUS_NOT_FOUND, "problems": ["exception not found"], "flags": []}
-        return {"agent_input": agent_input, "flags": [], "tool_calls": 0, "tool_findings": [],
+        return {"agent_input": agent_input, "flags": [], "tool_calls": 0, "tool_findings": [], "netting": {},
                 "policy": {"query": "", "found": False, "excerpts": [], "sources": []}}
 
     def retrieve_policy(state: dict) -> dict:
@@ -114,8 +136,11 @@ def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
     def investigate(state: dict) -> dict:
         flags = list(state.get("flags", []))
         findings = list(state.get("tool_findings", []))
+        netting = dict(state.get("netting", {}))
         calls = state.get("tool_calls", 0)
-        code = guards.find_value(state.get("agent_input", {}), "suggested_category")
+        agent_input = state.get("agent_input", {})
+
+        code = guards.find_value(agent_input, "suggested_category")
         if isinstance(code, str) and CATEGORY_CODE.match(code) and calls < deps.max_tool_calls:
             result, error = _call(deps, "get_category_catalog", {"code": code})
             calls += 1
@@ -123,8 +148,22 @@ def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
                 flags.append("CATALOG_UNAVAILABLE")
             else:
                 findings.append({"tool": "get_category_catalog", "arguments": {"code": code}, "result": _clip(result)})
-        # Day 10B: validate_netting for E01 candidates is added here once its line format is wired.
-        return {"flags": flags, "tool_findings": findings, "tool_calls": calls}
+
+        for group in guards.candidate_groups(agent_input):
+            if calls >= deps.max_tool_calls:
+                break
+            key = group["group_key"]
+            lines = guards.netting_lines(agent_input, key)
+            if lines is None or key in netting:
+                continue
+            result, error = _call(deps, "validate_netting", {"lines": lines})
+            calls += 1
+            if error or not isinstance(result, dict) or "valid" not in result:
+                flags.append("NETTING_UNAVAILABLE")
+                continue
+            netting[key] = _netting_summary(result)
+            findings.append({"tool": "validate_netting", "arguments": {"group_key": key}, "result": netting[key]})
+        return {"flags": _unique(flags), "tool_findings": findings, "netting": netting, "tool_calls": calls}
 
     def classify(state: dict) -> dict:
         extras: dict[str, Any] = {}
@@ -149,13 +188,35 @@ def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
                 "attempts": outcome.attempts, "cost_usd": str(Decimal(str(outcome.cost_usd))),
                 "run_ids": list(outcome.run_ids)}
 
+    def verify_netting(state: dict) -> dict:
+        """Check the E01 proposal itself, reusing the earlier result for that group when there is one."""
+        analysis = state.get("analysis")
+        if state.get("status") != STATUS_SUCCESS or not analysis or analysis.get("category_code") != "E01":
+            return {}
+        key = analysis.get("proposed_match_group_key")
+        netting = dict(state.get("netting", {}))
+        if not key or key in netting:
+            return {}
+        lines = guards.netting_lines(state.get("agent_input", {}), key)
+        if lines is None:  # not a candidate: the validate step flags it
+            return {}
+        result, error = _call(deps, "validate_netting", {"lines": lines})
+        update: dict[str, Any] = {"tool_calls": state.get("tool_calls", 0) + 1}
+        if error or not isinstance(result, dict) or "valid" not in result:
+            update["flags"] = _unique(list(state.get("flags", [])) + ["NETTING_UNAVAILABLE"])
+        else:
+            netting[key] = _netting_summary(result)
+            update["netting"] = netting
+        return update
+
     def validate(state: dict) -> dict:
         analysis = state.get("analysis")
         if state.get("status") != STATUS_SUCCESS or not analysis:
             return {"final": None}
         sources = set((state.get("policy") or {}).get("sources", []))
-        verdict = guards.evaluate(analysis, state.get("agent_input", {}), sources, deps.min_confidence)
-        flags = list(state.get("flags", [])) + verdict.flags
+        verdict = guards.evaluate(analysis, state.get("agent_input", {}), sources, deps.min_confidence,
+                                  state.get("netting"))
+        flags = _unique(list(state.get("flags", [])) + verdict.flags)
         final = {
             "category_code": analysis.get("category_code"),
             "confidence": analysis.get("confidence"),
@@ -177,7 +238,7 @@ def make_nodes(deps: AgentDeps) -> dict[str, Callable[[dict], dict]]:
 
     return {
         "load_exception": load_exception, "retrieve_policy": retrieve_policy, "investigate": investigate,
-        "classify": classify, "validate": validate, "route": route,
+        "classify": classify, "verify_netting": verify_netting, "validate": validate, "route": route,
     }
 
 

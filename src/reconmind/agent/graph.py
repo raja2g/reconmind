@@ -7,7 +7,7 @@ from reconmind.agent.deps import AgentDeps
 from reconmind.agent.nodes import after_load, make_nodes
 from reconmind.agent.state import AgentState
 
-LINEAR_AFTER_LOAD = ("retrieve_policy", "investigate", "classify", "validate", "route")
+LINEAR_AFTER_LOAD = ("retrieve_policy", "investigate", "classify", "verify_netting", "validate", "route")
 
 
 def run_pipeline(deps: AgentDeps, state: dict[str, Any]) -> dict[str, Any]:
@@ -33,7 +33,8 @@ def build_graph(deps: AgentDeps, checkpointer: Any = None):
                                 {"retrieve_policy": "retrieve_policy", "route": "route"})
     graph.add_edge("retrieve_policy", "investigate")
     graph.add_edge("investigate", "classify")
-    graph.add_edge("classify", "validate")
+    graph.add_edge("classify", "verify_netting")
+    graph.add_edge("verify_netting", "validate")
     graph.add_edge("validate", "route")
     graph.add_edge("route", END)
     return graph.compile(checkpointer=checkpointer) if checkpointer is not None else graph.compile()

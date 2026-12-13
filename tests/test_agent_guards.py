@@ -83,3 +83,42 @@ def test_citation_matches_file_part_ignoring_section_and_case():
     assert "CITATION_NOT_RETRIEVED" not in evaluate(answer, {}, {"exception_catalog.md"}).flags
     other = dict(GOOD, cited_sources=["secret_rules.md#x"])
     assert "CITATION_NOT_RETRIEVED" in evaluate(other, {}, {"exception_catalog.md"}).flags
+
+
+# ---- Day 10B: netting -------------------------------------------------------------------------------------------
+from reconmind.agent.guards import netting_lines  # noqa: E402
+
+NET_INPUT = {
+    "lines": [{"doc_no": "1", "doc_type": "AB", "role": "LEASING", "text": "x", "amount": "-750.00", "currency": "EUR"}],
+    "candidate_lines": [{"group_key": "G1", "basis": "AMOUNT", "lines": [
+        {"doc_no": "2", "doc_type": "KR", "role": "INVOICE", "text": "y", "amount": "750.00", "currency": "EUR"}]}],
+}
+E01_ANSWER = dict(GOOD, category_code="E01", proposed_match_group_key="G1")
+
+
+def test_netting_lines_combines_own_and_candidate_lines_with_tool_fields_only():
+    lines = netting_lines(NET_INPUT, "G1")
+    assert [line["doc_no"] for line in lines] == ["1", "2"]
+    assert set(lines[0]) == {"doc_no", "role", "amount", "currency"}
+
+
+def test_netting_lines_for_an_unknown_group_is_none():
+    assert netting_lines(NET_INPUT, "G9") is None
+    assert netting_lines({}, "G1") is None
+
+
+def test_valid_netting_keeps_the_key():
+    verdict = evaluate(E01_ANSWER, NET_INPUT, netting={"G1": {"valid": True}})
+    assert verdict.proposed_match_group_key == "G1"
+    assert not {"NETTING_UNCHECKED", "PROPOSED_SET_DOES_NOT_NET"} & set(verdict.flags)
+
+
+def test_set_that_does_not_net_drops_the_key_and_halves_the_score():
+    verdict = evaluate(E01_ANSWER, NET_INPUT, netting={"G1": {"valid": False, "reasons": ["adds up to 5.00"]}})
+    assert verdict.proposed_match_group_key is None and "PROPOSED_SET_DOES_NOT_NET" in verdict.flags
+    assert verdict.score == round(0.8 * 0.5, 2)
+
+
+def test_missing_netting_result_is_flagged_but_the_key_is_kept():
+    verdict = evaluate(E01_ANSWER, NET_INPUT, netting={})
+    assert verdict.proposed_match_group_key == "G1" and "NETTING_UNCHECKED" in verdict.flags

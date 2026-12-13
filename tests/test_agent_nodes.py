@@ -166,3 +166,77 @@ def test_graph_and_pipeline_agree():
     assert graph_state["engine"] == "langgraph"
     for key in ("route", "status", "final", "tool_calls", "flags"):
         assert graph_state[key] == plain[key]
+
+
+# ---- Day 10B: netting -------------------------------------------------------------------------------------------
+NET_INPUT = {
+    "exception": {"rule_reason": "EXACT_UNCORROBORATED", "suggested_category": "E01"},
+    "lines": [{"doc_no": "1", "doc_type": "AB", "role": "LEASING", "text": "x", "amount": "-750.00", "currency": "EUR"}],
+    "candidate_lines": [{"group_key": "G1", "basis": "AMOUNT", "lines": [
+        {"doc_no": "2", "doc_type": "KR", "role": "INVOICE", "text": "y", "amount": "750.00", "currency": "EUR"}]}],
+}
+E01_ANALYSIS = dict(GOOD_ANALYSIS, category_code="E01", proposed_match_group_key="G1", cited_sources=[])
+
+
+def net_policy(valid=True, fail=False):
+    def policy(name, arguments):
+        if name == "validate_netting":
+            if fail:
+                raise ConnectionError("down")
+            return {"valid": valid, "reasons": [] if valid else ["the documents add up to 5.00, not zero"],
+                    "total": "0.00" if valid else "5.00", "currency": "EUR", "match_type": "1:1"}
+        if name == "search_policy_kb":
+            return {"found": True, "results": [{"source": "policy_a"}]}
+        return {"code": arguments.get("code")}
+    return policy
+
+
+def run_net(valid=True, fail=False, max_calls=4, analysis=E01_ANALYSIS):
+    deps, calls, llm = make(analysis=analysis, policy=net_policy(valid, fail), max_calls=max_calls,
+                            build=lambda conn, eid, instr, loop: NET_INPUT)
+    return run_pipeline(deps, {"exception_id": 8}), calls, llm
+
+
+def test_candidate_groups_are_netted_before_the_model_answers():
+    state, calls, llm = run_net()
+    assert [c[0] for c in calls] == ["search_policy_kb", "get_category_catalog", "validate_netting"]
+    sent = json.loads(llm.users[0])
+    assert any(f["tool"] == "validate_netting" and f["result"]["valid"] for f in sent["tool_findings"])
+    assert state["final"]["proposed_match_group_key"] == "G1" and state["flags"] == []
+
+
+def test_the_netting_call_sends_the_exception_and_candidate_lines():
+    _, calls, _ = run_net()
+    lines = [c for c in calls if c[0] == "validate_netting"][0][1]["lines"]
+    assert [line["doc_no"] for line in lines] == ["1", "2"]
+
+
+def test_a_proposal_that_does_not_net_is_dropped_and_flagged():
+    state, _, _ = run_net(valid=False)
+    assert state["final"]["proposed_match_group_key"] is None
+    assert "PROPOSED_SET_DOES_NOT_NET" in state["flags"]
+    assert state["analysis"]["proposed_match_group_key"] == "G1"  # raw answer kept
+    assert state["route"] == "AWAITING_SME"
+
+
+def test_a_failing_netting_tool_flags_the_proposal_as_unchecked():
+    state, _, _ = run_net(fail=True)
+    assert "NETTING_UNAVAILABLE" in state["flags"] and "NETTING_UNCHECKED" in state["flags"]
+    assert state["final"]["proposed_match_group_key"] == "G1"
+
+
+def test_reaching_the_cap_still_verifies_the_proposal_once():
+    state, calls, _ = run_net(max_calls=2)
+    assert [c[0] for c in calls].count("validate_netting") == 1
+    assert state["tool_calls"] == 3 and state["final"]["proposed_match_group_key"] == "G1"
+
+
+def test_non_e01_answers_make_no_verification_call():
+    state, calls, _ = run_net(analysis=dict(GOOD_ANALYSIS, cited_sources=[]), max_calls=2)
+    assert "validate_netting" not in [c[0] for c in calls]
+
+
+def test_a_tool_error_result_counts_as_a_failure():
+    deps, calls, _ = make(policy=lambda name, arguments: {"error": "bad query"})
+    state = run_pipeline(deps, {"exception_id": 5})
+    assert "POLICY_UNAVAILABLE" in state["flags"] and "CATALOG_UNAVAILABLE" in state["flags"]

@@ -7,3 +7,4 @@ pydantic>=2.7
 openai>=1.50
 mcp>=1.9,<2
 langgraph>=0.2
+streamlit>=1.40

@@ -9,8 +9,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 HARD_FLAGS = frozenset({
-    "PROPOSED_KEY_NOT_A_CANDIDATE", "KEY_ON_NON_E01", "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE",
+    "PROPOSED_KEY_NOT_A_CANDIDATE", "PROPOSED_SET_DOES_NOT_NET", "KEY_ON_NON_E01",
+    "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE",
 })
+NETTING_LINE_KEYS = ("doc_no", "role", "amount", "currency")
 
 
 def find_value(obj: Any, key: str) -> Any:
@@ -50,6 +52,25 @@ def candidate_keys(agent_input: Any) -> set[str]:
     return keys
 
 
+def candidate_groups(agent_input: Any) -> list[dict[str, Any]]:
+    """The candidate groups that carry their own lines (agent_input['candidate_lines'])."""
+    groups = agent_input.get("candidate_lines") if isinstance(agent_input, dict) else None
+    return [g for g in (groups or []) if isinstance(g, dict) and g.get("group_key") and g.get("lines")]
+
+
+def netting_lines(agent_input: Any, group_key: str) -> list[dict[str, Any]] | None:
+    """The set to test for a proposed match: the exception's own lines plus the candidate group's lines.
+
+    Each line is reduced to the fields the validate_netting tool takes. None when the group is not a candidate.
+    """
+    own = agent_input.get("lines") if isinstance(agent_input, dict) else None
+    for group in candidate_groups(agent_input):
+        if group["group_key"] == group_key:
+            merged = list(own or []) + list(group["lines"])
+            return [{k: line[k] for k in NETTING_LINE_KEYS if k in line} for line in merged if isinstance(line, dict)]
+    return None
+
+
 def _source_file(source: object) -> str:
     """'Exception_Catalog.md#e03-section' -> 'exception_catalog.md' (the model cites sections, retrieval names files)."""
     return str(source).split("#", 1)[0].strip().lower()
@@ -74,8 +95,11 @@ def _evidence_counts(evidence: Any) -> tuple[int, int]:
 
 
 def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str] | None = None,
-             min_confidence: float = 0.5) -> Verdict:
-    """Check one analysis and return flags, the validated match key and the triage score (0 to 1)."""
+             min_confidence: float = 0.5, netting: dict[str, dict[str, Any]] | None = None) -> Verdict:
+    """Check one analysis and return flags, the validated match key and the triage score (0 to 1).
+
+    ``netting`` maps a candidate group key to the validate_netting result for the exception plus that group.
+    """
     flags: list[str] = []
     code = analysis.get("category_code")
     try:
@@ -105,13 +129,20 @@ def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str
                 key = None
             elif not known:
                 flags.append("CANDIDATES_UNCHECKED")
+        if key:
+            result = (netting or {}).get(key)
+            if result is None:
+                flags.append("NETTING_UNCHECKED")
+            elif result.get("valid") is not True:
+                flags.append("PROPOSED_SET_DOES_NOT_NET")
+                key = None
     elif key:
         flags.append("KEY_ON_NON_E01")
         key = None
 
     cited = analysis.get("cited_sources") or []
-    known = {_source_file(s) for s in (policy_sources or set())}
-    if known and any(_source_file(source) not in known for source in cited):
+    known_sources = {_source_file(s) for s in (policy_sources or set())}
+    if known_sources and any(_source_file(source) not in known_sources for source in cited):
         flags.append("CITATION_NOT_RETRIEVED")
 
     total = supports + contradicts

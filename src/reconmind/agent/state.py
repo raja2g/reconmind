@@ -24,6 +24,7 @@ class AgentState(TypedDict, total=False):
     tool_calls: int
     policy: dict[str, Any]
     tool_findings: list[dict[str, Any]]
+    netting: dict[str, dict[str, Any]]
     status: str
     analysis: dict[str, Any] | None
     problems: list[str]
