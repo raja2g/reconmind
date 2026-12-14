@@ -61,7 +61,11 @@ def find_exception(conn, documents: list[str]) -> int | None:
 
 def _answer(state: dict[str, Any]) -> dict[str, Any]:
     final = state.get("final") or {}
+    analysis = state.get("analysis") or {}
     return {
+        "rationale": analysis.get("rationale"), "evidence": analysis.get("evidence") or [],
+        "cited_sources": analysis.get("cited_sources") or [], "raw_group_key": analysis.get("proposed_match_group_key"),
+        "policy_sources": (state.get("policy") or {}).get("sources") or [],
         "answer_category": final.get("category_code"), "answer_group_key": final.get("proposed_match_group_key"),
         "confidence": final.get("confidence"), "flags": final.get("flags") or state.get("flags") or [],
         "route": state.get("route"), "status": state.get("status"), "tool_calls": state.get("tool_calls"),

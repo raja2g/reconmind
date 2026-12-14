@@ -425,6 +425,7 @@ def page_eval(ctx: Ctx) -> None:
                     "set": i["set"], "case": i.get("case"), "exception": i.get("exception_id"),
                     "expected": i["expected_category"], "answered": i.get("answer_category"),
                     "flags": ", ".join(i.get("flags") or []), "problems": "; ".join(i.get("problems") or []),
+                    "the model's reasoning": (i.get("rationale") or "")[:300],
                 } for i in wrong], hide_index=True)
 
 

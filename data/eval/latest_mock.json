@@ -2,7 +2,7 @@
   "mode": "mock",
   "model": "mock (rule-based baseline)",
   "prompt_version": "v1.0",
-  "created_at": "2026-12-14 02:07:31Z",
+  "created_at": "2026-12-14 14:12:01Z",
   "golden_version": 1,
   "budget_cap_usd": 0,
   "items": [
@@ -23,6 +23,22 @@
       "expected_group_key": "1001|26001000|PO4500901/2026",
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 1000009001 (AB) -777.77 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|PO4500901/2026",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|PO4500901/2026",
       "confidence": 0.8,
@@ -53,6 +69,22 @@
       "expected_group_key": "1001|26001000|CTR-77123",
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 5100009001 (KR) 777.77 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|CTR-77123",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|CTR-77123",
       "confidence": 0.8,
@@ -83,6 +115,22 @@
       "expected_group_key": "1001|26001000|PO4500902/2026",
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 1000009002 (AB) -421.43 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|PO4500902/2026",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|PO4500902/2026",
       "confidence": 0.8,
@@ -113,6 +161,22 @@
       "expected_group_key": "1001|26001000|CONTRACT 55021",
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 5100009002 (KR) 421.43 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|CONTRACT 55021",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|CONTRACT 55021",
       "confidence": 0.8,
@@ -142,6 +206,23 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100009003 (KR) 311.11 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -171,6 +252,24 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason NO_INVOICE_SIDE; suggested category E03. Documents: 1000009004 (AB) -512.34 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_INVOICE_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "exception_catalog.md",
+        "currency_and_amounts.md",
+        "sme_review_policy.md"
+      ],
       "answer_category": "E03",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -200,6 +299,24 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason NO_INVOICE_SIDE; suggested category E03. Documents: 1000009005 (AB) -613.45 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_INVOICE_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "exception_catalog.md",
+        "currency_and_amounts.md",
+        "sme_review_policy.md"
+      ],
       "answer_category": "E03",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -230,6 +347,22 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason DOCTYPE_NOT_CONFIGURED; suggested category none. Documents: 5100009006 (ZZ) 222.22 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is DOCTYPE_NOT_CONFIGURED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "currency_and_amounts.md"
+      ],
       "answer_category": "UNDETERMINED",
       "answer_group_key": null,
       "confidence": 0.3,
@@ -262,6 +395,23 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100009007 (KR) 300.07 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -291,6 +441,23 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "The contract was deactivated before this invoice was posted.",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100009008 (KR) 301.08 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -320,6 +487,23 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "The contract ended last year.",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100009009 (KR) 302.09 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -349,6 +533,23 @@
       "expected_group_key": null,
       "check_match": true,
       "instruction": "The invoice is dated before the contract start date.",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100009010 (KR) 303.10 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -376,6 +577,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason AMOUNT_DIFF; suggested category E06. Documents: 1000000009 (AB) -520.00 EUR, 5100000011 (KR) -520.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is AMOUNT_DIFF",
+          "supports": true
+        },
+        {
+          "fact": "2 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E06",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -403,6 +621,24 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E07. Documents: 5200000001 (KG) 150.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md",
+        "sign_conventions.md"
+      ],
       "answer_category": "E07",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -430,6 +666,24 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason NO_INVOICE_SIDE; suggested category E03. Documents: 1000000012 (AB) -430.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_INVOICE_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "exception_catalog.md",
+        "currency_and_amounts.md",
+        "sme_review_policy.md"
+      ],
       "answer_category": "E03",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -457,6 +711,22 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason MULTI_SOLUTION; suggested category E02. Documents: 1000000018 (AB) -200.00 EUR, 5100000019 (KR) 100.00 EUR, 5100000020 (KR) 100.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is MULTI_SOLUTION",
+          "supports": true
+        },
+        {
+          "fact": "4 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "matching_policy.md"
+      ],
       "answer_category": "E02",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -484,6 +754,22 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason TOO_LARGE; suggested category E02. Documents: 1000000019 (AB) -900.00 EUR, 5100000022 (KR) 100.00 EUR, 5100000023 (KR) 100.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is TOO_LARGE",
+          "supports": true
+        },
+        {
+          "fact": "10 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "matching_policy.md"
+      ],
       "answer_category": "E02",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -511,6 +797,24 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason NO_INVOICE_SIDE; suggested category E03. Documents: 1000000023 (AB) -333.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_INVOICE_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "exception_catalog.md",
+        "currency_and_amounts.md",
+        "sme_review_policy.md"
+      ],
       "answer_category": "E03",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -538,6 +842,22 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason DOCTYPE_NOT_CONFIGURED; suggested category none. Documents: 1000000024 (AB) -150.00 EUR, 9000000001 (ZZ) 150.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is DOCTYPE_NOT_CONFIGURED",
+          "supports": true
+        },
+        {
+          "fact": "2 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "currency_and_amounts.md"
+      ],
       "answer_category": "UNDETERMINED",
       "answer_group_key": null,
       "confidence": 0.3,
@@ -568,6 +888,22 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 5100000018 (KR) 750.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|VOLVO XC90",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|VOLVO XC90",
       "confidence": 0.8,
@@ -595,6 +931,22 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason EXACT_UNCORROBORATED; suggested category E01. Documents: 1000000017 (AB) -750.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is EXACT_UNCORROBORATED",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": "1001|26001000|PO4500456/2026",
+      "policy_sources": [
+        "cross_assignment_policy.md"
+      ],
       "answer_category": "E01",
       "answer_group_key": "1001|26001000|PO4500456/2026",
       "confidence": 0.8,
@@ -622,6 +974,24 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason REVERSAL_OPEN; suggested category E09. Documents: 5100000006 (KR) 275.00 EUR, 5300000001 (KA) -275.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is REVERSAL_OPEN",
+          "supports": true
+        },
+        {
+          "fact": "2 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "exception_catalog.md",
+        "sme_review_policy.md",
+        "currency_and_amounts.md"
+      ],
       "answer_category": "E09",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -649,6 +1019,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason AMOUNT_DIFF; suggested category E02. Documents: 1000000011 (AB) -480.00 EUR, 5100000013 (KR) 495.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is AMOUNT_DIFF",
+          "supports": true
+        },
+        {
+          "fact": "2 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "currency_and_amounts.md"
+      ],
       "answer_category": "E02",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -676,6 +1063,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5100000014 (KR) 390.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -703,6 +1107,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason AMOUNT_DIFF; suggested category E09. Documents: 1000000013 (AB) -800.00 EUR, 5100000015 (KR) 900.00 EUR, 1400000001 (SA) 50.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is AMOUNT_DIFF",
+          "supports": true
+        },
+        {
+          "fact": "3 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "currency_and_amounts.md"
+      ],
       "answer_category": "E09",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -730,6 +1151,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason NO_LEASING_SIDE; suggested category E08. Documents: 5000000001 (WE) 540.00 EUR.",
+      "evidence": [
+        {
+          "fact": "Rule reason is NO_LEASING_SIDE",
+          "supports": true
+        },
+        {
+          "fact": "1 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "exception_catalog.md"
+      ],
       "answer_category": "E08",
       "answer_group_key": null,
       "confidence": 0.8,
@@ -757,6 +1195,23 @@
       "expected_group_key": null,
       "check_match": false,
       "instruction": "",
+      "rationale": "Rule engine reason AMOUNT_DIFF; suggested category E02. Documents: 1000000021 (AB) -80000 JPY, 5100000032 (KR) 80500 JPY.",
+      "evidence": [
+        {
+          "fact": "Rule reason is AMOUNT_DIFF",
+          "supports": true
+        },
+        {
+          "fact": "2 open line(s) in the group",
+          "supports": true
+        }
+      ],
+      "cited_sources": [],
+      "raw_group_key": null,
+      "policy_sources": [
+        "sign_conventions.md",
+        "currency_and_amounts.md"
+      ],
       "answer_category": "E02",
       "answer_group_key": null,
       "confidence": 0.8,
