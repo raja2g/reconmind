@@ -444,3 +444,11 @@ def test_the_evaluation_screen_shows_both_modes_and_adds_up_the_spend(ui, db):
     assert ("Hard cases right", "1 of 1") in metrics and ("Hard cases right", "0 of 1") in metrics
     assert any(name == "dataframe" for name, _ in fake.calls)
     assert any("Wrong or missing answers (live)" in str(args) for name, args in fake.calls if name == "expander")
+
+
+# ---- Day 13C: flag help --------------------------------------------------------------------------------------------------
+def test_every_serious_flag_has_a_help_text_on_screen_3(ui):
+    from reconmind.agent.guards import HARD_FLAGS
+
+    _, pages = ui
+    assert [flag for flag in HARD_FLAGS if flag not in pages.FLAG_HELP] == []

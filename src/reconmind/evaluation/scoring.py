@@ -57,7 +57,7 @@ def _pct(part: dict[str, int]) -> str:
 def format_report(result: dict[str, Any]) -> str:
     summary = result["summary"]
     lines = [
-        f"mode {result['mode']}   model {result.get('model')}   run {result.get('created_at')}",
+        f"mode {result['mode']}   model {result.get('model')}   prompt {result.get('prompt_version')}   run {result.get('created_at')}",
         f"hard cases   {_pct(summary['hard'])}",
         f"baseline     {_pct(summary['baseline'])}   (expected = the rule engine's own hint)",
         f"valid answers {_pct(summary['valid_outputs'])}   exceptions not raised by the rules: {summary['not_raised']}",
@@ -80,3 +80,26 @@ def format_report(result: dict[str, Any]) -> str:
         lines += [f"  exception {i.get('exception_id')}: expected {i['expected_category']}, answered {i.get('answer_category')}"
                   for i in wrong]
     return "\n".join(lines)
+
+
+def format_variation(results: list[dict[str, Any]]) -> str:
+    """How much the repeated runs differ: one line per measure with every run's value and the range."""
+    def line(label: str, values: list[int], total: int) -> str:
+        return f"{label:<26}{', '.join(str(v) for v in values):<14} range {min(values)} to {max(values)} of {total}"
+
+    first = results[0]["summary"]
+    rows = [
+        line("hard cases right", [r["summary"]["hard"]["ok"] for r in results], first["hard"]["total"]),
+        line("baseline right", [r["summary"]["baseline"]["ok"] for r in results], first["baseline"]["total"]),
+        line("valid answers", [r["summary"]["valid_outputs"]["ok"] for r in results], first["valid_outputs"]["total"]),
+    ]
+    cost = sum(float(r.get("cost_usd") or 0) for r in results)
+    flipped = {}
+    for index, result in enumerate(results):
+        for item in result["items"]:
+            key = (item.get("case") or "baseline", item.get("exception_id"))
+            flipped.setdefault(key, []).append(bool(item.get("ok")))
+    unstable = sorted(f"{case}:{exc}" for (case, exc), oks in flipped.items() if len(set(oks)) > 1)
+    rows.append(f"cases that changed between runs: {', '.join(unstable) if unstable else 'none'}")
+    rows.append(f"total cost of {len(results)} runs: ${cost:.4f}")
+    return "\n".join([f"variation over {len(results)} runs (prompt {results[0].get('prompt_version')}):"] + rows)

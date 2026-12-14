@@ -154,3 +154,58 @@ def test_citations_of_input_fields_and_the_policy_prefix_are_not_flagged():
 def test_a_cited_document_that_was_not_retrieved_is_still_flagged():
     answer = dict(GOOD, cited_sources=["policy_excerpts.secret_rules.md#x"])
     assert "CITATION_NOT_RETRIEVED" in evaluate(answer, {}, {"exception_catalog.md"}).flags
+
+
+# ---- Day 13C: structure of the chosen category ---------------------------------------------------------------------
+from reconmind.agent.guards import category_support  # noqa: E402
+
+LEASE = {"role": "LEASING", "amount": "-750.00"}
+INVOICE = {"role": "INVOICE", "amount": "750.00"}
+UNKNOWN_ROLE = {"role": None, "amount": "150.00"}
+
+
+def test_category_structures():
+    credit_debit = {"role": "CREDIT", "amount": "150.00"}
+    assert category_support("E08", [INVOICE]) is None and category_support("E08", [INVOICE, LEASE])
+    assert category_support("E03", [LEASE]) is None and category_support("E03", [INVOICE]) and category_support("E03", [LEASE, INVOICE])
+    assert category_support("E01", [LEASE]) is None and category_support("E01", [INVOICE]) is None
+    assert category_support("E01", [LEASE, INVOICE])
+    assert category_support("E02", [LEASE, INVOICE]) is None and category_support("E02", [LEASE])
+    assert category_support("E06", [{"role": "INVOICE", "amount": "-100.00"}]) is None and category_support("E06", [INVOICE])
+    assert category_support("E07", [credit_debit]) is None and category_support("E07", [{"role": "CREDIT", "amount": "-1.00"}])
+    assert category_support("E09", [{"role": "ADJUSTMENT", "amount": "5.00"}]) is None
+    assert category_support("E09", [INVOICE, {"role": "CREDIT", "amount": "-750.00"}]) is None
+    assert category_support("E09", [INVOICE, INVOICE])
+
+
+def test_nine_invoices_against_one_lease_are_not_an_e09():
+    lines = [{"role": "LEASING", "amount": "-900.00"}] + [{"role": "INVOICE", "amount": "100.00"}] * 9
+    assert category_support("E09", lines) and category_support("E02", lines) is None
+
+
+def test_an_unknown_role_is_not_an_absent_document():
+    assert category_support("E08", [UNKNOWN_ROLE])                 # no known invoice-side line
+    assert category_support("E08", [UNKNOWN_ROLE, LEASE])          # a lease exists, so it is not E08
+
+
+def test_other_categories_and_missing_lines_are_not_judged():
+    for code in ("E04", "E05", "E10", "UNDETERMINED", "E99"):
+        assert category_support(code, [LEASE, INVOICE]) is None
+    assert category_support("E08", None) is None and category_support("E08", []) is None
+
+
+def test_evaluate_flags_a_category_the_lines_do_not_support_and_halves_the_score():
+    answer = dict(GOOD, category_code="E03")
+    only_an_invoice = {"exception": {"suggested_category": "E01"}, "lines": [INVOICE]}   # exception 18 of the live run
+    verdict = evaluate(answer, only_an_invoice)
+    assert "CATEGORY_NOT_SUPPORTED_BY_LINES" in verdict.flags and verdict.score == round(0.8 * 0.5, 2)
+    zz_and_lease = {"exception": {"suggested_category": None}, "lines": [UNKNOWN_ROLE, LEASE]}  # exception 8
+    assert "CATEGORY_NOT_SUPPORTED_BY_LINES" in evaluate(dict(GOOD, category_code="E08"), zz_and_lease).flags
+
+
+def test_a_supported_category_and_undetermined_are_not_flagged():
+    supported = {"exception": {"suggested_category": "E03"}, "lines": [LEASE]}
+    assert "CATEGORY_NOT_SUPPORTED_BY_LINES" not in evaluate(dict(GOOD, category_code="E03"), supported).flags
+    wrong_shape = {"exception": {"suggested_category": "E03"}, "lines": [INVOICE]}
+    flags = evaluate(dict(GOOD, category_code="UNDETERMINED", confidence=0.2), wrong_shape).flags
+    assert "CATEGORY_NOT_SUPPORTED_BY_LINES" not in flags

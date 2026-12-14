@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 STATUS_ORDER = ("AWAITING_SME", "NEW", "INFO_REQUESTED", "ERROR", "ANALYSING",
@@ -186,3 +187,67 @@ def line_history(conn, transaction_id: int) -> dict[str, list[dict[str, Any]]]:
             "SELECT decided_at, decision, responder, comment FROM approvals WHERE subject_type = 'HELD' "
             "AND subject_id = ? ORDER BY id", (transaction_id,))],
     }
+
+
+# ---------------------------------------------------------------------------- evaluation results (screen 5)
+def eval_results(root) -> dict[str, dict[str, Any]]:
+    """The latest saved evaluation result per mode ('mock', 'live'), if any."""
+    found: dict[str, dict[str, Any]] = {}
+    for mode in ("mock", "live"):
+        path = Path(root) / "data" / "eval" / f"latest_{mode}.json"
+        if path.is_file():
+            try:
+                found[mode] = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+    return found
+
+
+def eval_spend(root) -> float:
+    """Total cost of every saved live evaluation run (these never appear in the app's own cost ledger)."""
+    total = 0.0
+    for path in (Path(root) / "data" / "eval").glob("run_live_*.json"):
+        try:
+            total += float(json.loads(path.read_text(encoding="utf-8")).get("cost_usd") or 0)
+        except (ValueError, TypeError):
+            continue
+    return round(total, 6)
+
+
+def _cell(item: dict[str, Any] | None) -> str:
+    if item is None:
+        return "-"
+    text = str(item.get("answer_category") or "none")
+    proposed = (item.get("answer_group_key") or "").split("|")[-1]
+    if proposed:
+        text += f" -> {proposed}"
+    return f"{text} ({'ok' if item.get('ok') else 'WRONG'})"
+
+
+def eval_compare(results: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row per hard case with the expected answer and what each model answered."""
+    rows: dict[tuple, dict[str, Any]] = {}
+    for mode in ("mock", "live"):
+        for item in (results.get(mode) or {}).get("items", []):
+            if item.get("set") != "hard":
+                continue
+            key = (item["case"], tuple(item.get("documents") or []))
+            expected = item["expected_category"]
+            if item.get("expected_group_key"):
+                expected += " -> " + item["expected_group_key"].split("|")[-1]
+            row = rows.setdefault(key, {"case": item["case"], "tags": ", ".join(item.get("tags") or []),
+                                        "expected": expected, "mock": "-", "live": "-"})
+            row[mode] = _cell(item)
+    return list(rows.values())
+
+
+def eval_tags(results: dict[str, dict[str, Any]]) -> list[dict[str, str]]:
+    tags = sorted({t for r in results.values() for t in (r.get("summary") or {}).get("by_tag", {})})
+    rows = []
+    for tag in tags:
+        row = {"tag": tag}
+        for mode in ("mock", "live"):
+            part = ((results.get(mode) or {}).get("summary") or {}).get("by_tag", {}).get(tag)
+            row[mode] = f"{part['ok']}/{part['total']}" if part else "-"
+        rows.append(row)
+    return rows

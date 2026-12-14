@@ -293,3 +293,37 @@ def test_a_partial_run_does_not_replace_the_latest_result():
         path = runner.save_result(partial, Path(folder))
         assert json.loads((Path(folder) / "latest_live.json").read_text())["cost_usd"] == 0.06
         assert path.exists() and json.loads(path.read_text())["partial"] is True
+
+
+# ---- Day 13C: prompt version and variation ------------------------------------------------------------------------------
+def test_the_prompt_version_changes_only_the_copy():
+    import dataclasses
+
+    @dataclasses.dataclass(frozen=True)
+    class Config:
+        prompt_version: str
+        model: str
+
+    original = Config("v1.0", "m")
+    changed = runner.with_prompt_version(original, "v2.0")
+    assert (changed.prompt_version, changed.model, original.prompt_version) == ("v2.0", "m", "v1.0")
+    assert runner.with_prompt_version(original, None) is original
+
+
+def test_a_configuration_that_is_not_a_dataclass_is_refused():
+    with pytest.raises(runner.EvaluationError):
+        runner.with_prompt_version(SimpleNamespace(prompt_version="v1.0"), "v2.0")
+
+
+def test_the_variation_report_shows_the_range_and_the_cases_that_changed():
+    from reconmind.evaluation.scoring import format_variation
+
+    def run(ok_h1):
+        items = [score_item(item(case="H1", exception_id=1, ok_override=None, answer_category="E01" if ok_h1 else "E03")),
+                 score_item(item(case="H2", exception_id=2))]
+        return {"mode": "live", "prompt_version": "v2.0", "items": items, "summary": summarise(items), "cost_usd": 0.03}
+
+    text = format_variation([run(True), run(False), run(True)])
+    assert "variation over 3 runs (prompt v2.0)" in text
+    assert "range 1 to 2 of 2" in text and "cases that changed between runs: H1:1" in text and "$0.0900" in text
+    assert "none" in format_variation([run(True), run(True)])

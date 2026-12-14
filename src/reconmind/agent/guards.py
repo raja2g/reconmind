@@ -6,12 +6,15 @@ Every AI-classified exception still goes to the SME (decision D13); flags tell t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 HARD_FLAGS = frozenset({
     "PROPOSED_KEY_NOT_A_CANDIDATE", "PROPOSED_SET_DOES_NOT_NET", "KEY_ON_NON_E01",
-    "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE", "NO_RULE_HINT_BUT_CLASSIFIED",
+    "E01_NO_MATCH_PROPOSED", "CONTRADICTING_EVIDENCE", "NO_RULE_HINT_BUT_CLASSIFIED", "CATEGORY_NOT_SUPPORTED_BY_LINES",
 })
+LEASING_ROLE = "LEASING"
+INVOICE_SIDE_ROLES = frozenset({"INVOICE", "CREDIT", "ADJUSTMENT", "GOODSRECEIPT"})
 POLICY_PREFIX = "policy_excerpts."
 NETTING_LINE_KEYS = ("doc_no", "role", "amount", "currency")
 
@@ -85,6 +88,43 @@ def no_rule_hint(agent_input: Any) -> bool:
     return isinstance(exception, dict) and not exception.get("suggested_category")
 
 
+def _amount(line: dict[str, Any]) -> Decimal | None:
+    try:
+        return Decimal(str(line.get("amount")))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def category_support(code: Any, lines: Any) -> str | None:
+    """Why the chosen category cannot be true for these lines, or None when it fits (or cannot be judged).
+
+    Only facts about roles and signs are checked, taken from the catalog definitions. Amount sizes are not.
+    """
+    if not isinstance(lines, list) or not lines:
+        return None
+    rows = [line for line in lines if isinstance(line, dict)]
+    lease = [r for r in rows if r.get("role") == LEASING_ROLE]
+    side = [r for r in rows if r.get("role") in INVOICE_SIDE_ROLES]
+    if code == "E01" and bool(lease) == bool(side):
+        return "E01 needs a group with lines on one side only"
+    if code == "E02" and not (lease and side):
+        return "E02 needs both leasing and invoice-side lines"
+    if code == "E03" and not (lease and not side):
+        return "E03 needs a leasing line and no invoice-side line"
+    if code == "E06" and not any(r.get("role") == "INVOICE" and (_amount(r) or 0) < 0 for r in rows):
+        return "E06 needs an invoice-role line with a credit (negative) sign"
+    if code == "E07" and not any(r.get("role") == "CREDIT" and (_amount(r) or 0) > 0 for r in rows):
+        return "E07 needs a credit-role line with a debit (positive) sign"
+    if code == "E08" and not (side and not lease):
+        return "E08 needs invoice-side lines and no leasing line"
+    if code == "E09":
+        amounts = [_amount(r) for r in side]
+        nets_out = len(side) >= 2 and None not in amounts and sum(amounts) == 0
+        if not (any(r.get("role") == "ADJUSTMENT" for r in rows) or nets_out):
+            return "E09 needs an adjustment line or invoice-side lines that net to zero among themselves"
+    return None
+
+
 @dataclass
 class Verdict:
     flags: list[str] = field(default_factory=list)
@@ -120,6 +160,8 @@ def evaluate(analysis: dict[str, Any], agent_input: Any, policy_sources: set[str
         flags.append("UNDETERMINED")
     elif no_rule_hint(agent_input):
         flags.append("NO_RULE_HINT_BUT_CLASSIFIED")  # the rules could not classify it; the model should not guess
+    if code != "UNDETERMINED" and category_support(code, agent_input.get("lines") if isinstance(agent_input, dict) else None):
+        flags.append("CATEGORY_NOT_SUPPORTED_BY_LINES")
     if confidence < min_confidence:
         flags.append("LOW_CONFIDENCE")
 

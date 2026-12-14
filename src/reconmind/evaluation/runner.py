@@ -4,6 +4,7 @@ Nothing here touches your real database: the throwaway one is chosen with the DB
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import subprocess
@@ -117,6 +118,15 @@ def save_result(result: dict[str, Any], results_dir: Path) -> Path:
     return path
 
 
+def with_prompt_version(config: Any, prompt_version: str | None) -> Any:
+    """The analysis configuration with another prompt version (only for this run; the app's configuration is untouched)."""
+    if not prompt_version:
+        return config
+    if not dataclasses.is_dataclass(config):
+        raise EvaluationError("the prompt version of this analysis configuration cannot be changed")
+    return dataclasses.replace(config, prompt_version=prompt_version)
+
+
 def check_settings(settings: Any, mode: str, db_path: Path, budget_usd: float) -> None:
     """Refuse to run unless the settings really point at the throwaway database, the right mode and the spending cap."""
     if settings.llm_mode != mode or Path(settings.db_path) != Path(db_path):
@@ -127,7 +137,8 @@ def check_settings(settings: Any, mode: str, db_path: Path, budget_usd: float) -
 
 
 def run_evaluation(root: Path, mode: str, budget_usd: float = DEFAULT_BUDGET_USD, db_path: Path | None = None,
-                   say: Callable[[str], None] = print, only_cases: set[str] | None = None) -> dict[str, Any]:
+                   say: Callable[[str], None] = print, only_cases: set[str] | None = None,
+                   prompt_version: str | None = None) -> dict[str, Any]:
     """Build the throwaway database, run every exception through the agent in the given mode, score and save."""
     from reconmind.agent.deps import make_deps
     from reconmind.agent.graph import run_agent
@@ -137,6 +148,13 @@ def run_evaluation(root: Path, mode: str, budget_usd: float = DEFAULT_BUDGET_USD
 
     if mode not in ("mock", "live"):
         raise EvaluationError("mode must be mock or live")
+    if prompt_version:
+        from reconmind.ai.prompts import load_exception_prompt
+
+        try:
+            load_exception_prompt(prompt_version)
+        except (ValueError, FileNotFoundError) as exc:
+            raise EvaluationError(f"prompt version {prompt_version!r} cannot be loaded: {exc}") from exc
     golden = golden_module.load_golden(root / GOLDEN_FILE)
     db_path = db_path or default_db_path()
     say(f"building a throwaway database at {db_path}")
@@ -151,11 +169,13 @@ def run_evaluation(root: Path, mode: str, budget_usd: float = DEFAULT_BUDGET_USD
         summary = reconcile(conn)
         say(f"reconciliation: {summary.get('exceptions_created')} exceptions created")
         deps = make_deps(settings, conn)
+        deps.config = with_prompt_version(deps.config, prompt_version)
         items = evaluate(conn, golden, run_agent, deps, only_cases=only_cases, include_baseline=not only_cases)
     finally:
         conn.close()
     result = {
         "mode": mode, "model": settings.llm_model if mode == "live" else "mock (rule-based baseline)",
+        "prompt_version": getattr(deps.config, "prompt_version", None),
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ"), "golden_version": golden.get("version"),
         "budget_cap_usd": budget_usd if mode == "live" else 0, "items": items, "summary": summarise(items),
         "partial": bool(only_cases), "cases": sorted(only_cases) if only_cases else None,

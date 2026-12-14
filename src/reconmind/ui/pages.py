@@ -16,7 +16,8 @@ PAGE_DASHBOARD = "1. Import and dashboard"
 PAGE_QUEUE = "2. Exception queue"
 PAGE_DETAIL = "3. Exception detail and decision"
 PAGE_HELD = "4. Held lines and audit"
-PAGES = (PAGE_DASHBOARD, PAGE_QUEUE, PAGE_DETAIL, PAGE_HELD)
+PAGE_EVAL = "5. Evaluation and cost"
+PAGES = (PAGE_DASHBOARD, PAGE_QUEUE, PAGE_DETAIL, PAGE_HELD, PAGE_EVAL)
 
 FLAG_HELP = {
     "UNDETERMINED": "The agent could not decide on a category.",
@@ -34,9 +35,11 @@ FLAG_HELP = {
     "POLICY_UNAVAILABLE": "The policy search did not answer.",
     "POLICY_NOT_FOUND": "The policy documents do not cover this case.",
     "CATALOG_UNAVAILABLE": "The category catalog did not answer.",
+    "NO_RULE_HINT_BUT_CLASSIFIED": "The rule engine could not suggest a category, but the agent chose one.",
+    "CATEGORY_NOT_SUPPORTED_BY_LINES": "The chosen category does not fit the roles of the lines in this group.",
 }
-LINE_VIEW = ("document_number", "document_type", "role", "assignment", "text", "posting_date", "amount", "currency",
-             "effective_status", "cleared_by")
+LINE_VIEW = ("document_number", "document_type", "role", "assignment", "amount", "currency", "effective_status",
+             "cleared_by", "text", "posting_date")
 
 
 @dataclass
@@ -293,7 +296,7 @@ def page_detail(ctx: Ctx) -> None:
         st.dataframe(_line_rows(detail["candidate_lines"]), hide_index=True)
         netting = (evidence.get("netting") or {}).get(exc["proposed_group_key"])
         if netting:
-            verdict = "adds up to zero" if netting.get("valid") else "does NOT add up to zero"
+            verdict = "add up to zero" if netting.get("valid") else "do NOT add up to zero"
             st.markdown(f"Netting check: the two sides **{verdict}** (total {netting.get('total')} {netting.get('currency')}).")
             st.caption("Netting only proves the arithmetic. It does not prove that the documents belong together.")
 
@@ -374,7 +377,59 @@ def page_held(ctx: Ctx) -> None:
                 st.dataframe(history["decisions"], hide_index=True)
 
 
-PAGE_FUNCTIONS = {PAGE_DASHBOARD: page_dashboard, PAGE_QUEUE: page_queue, PAGE_DETAIL: page_detail, PAGE_HELD: page_held}
+# ---------------------------------------------------------------------------- 5. evaluation and cost
+def page_eval(ctx: Ctx) -> None:
+    st.header("Evaluation and cost")
+    st.caption("Hard cases are built so that the right answer is not simply the rule engine's hint. The baseline set is the "
+               "sample exceptions, where the expected answer is the rule engine's own hint, so it mostly shows that the "
+               "agent follows the rules.")
+    app_usd = data.live_spend(ctx.conn)["usd"]
+    eval_usd = data.eval_spend(ctx.root) if ctx.root else 0.0
+    budget = float(ctx.settings.llm_budget_usd or 0)
+    columns = st.columns(4)
+    columns[0].metric("Spent by the app (live)", f"${app_usd:.4f}")
+    columns[1].metric("Spent by evaluation runs", f"${eval_usd:.4f}")
+    columns[2].metric("Budget", f"${budget:.2f}")
+    columns[3].metric("Left", f"${max(0.0, budget - app_usd - eval_usd):.4f}")
+    results = data.eval_results(ctx.root) if ctx.root else {}
+    if not results:
+        st.info("No evaluation has been run yet. Run one in a terminal:")
+        st.code("python scripts/run_eval.py --mode mock\npython scripts/run_eval.py --mode live --yes")
+        return
+    for mode in ("mock", "live"):
+        result = results.get(mode)
+        if not result:
+            continue
+        summary = result["summary"]
+        st.subheader(f"{mode.title()} model")
+        cols = st.columns(4)
+        cols[0].metric("Hard cases right", f"{summary['hard']['ok']} of {summary['hard']['total']}")
+        cols[1].metric("Baseline right", f"{summary['baseline']['ok']} of {summary['baseline']['total']}")
+        cols[2].metric("Valid answers", f"{summary['valid_outputs']['ok']} of {summary['valid_outputs']['total']}")
+        cols[3].metric("Cost of this run", f"${summary['cost_usd']:.4f}")
+        st.caption(f"Model: {result.get('model')}   |   prompt {result.get('prompt_version') or 'unknown'}"
+                   f"   |   run {result.get('created_at')}" + ("   |   partial run" if result.get("partial") else ""))
+        if mode == "mock":
+            st.caption("The mock is a rule-based baseline, not an AI. It shows what the rules alone would answer.")
+    st.subheader("Hard cases side by side")
+    st.dataframe(data.eval_compare(results), hide_index=True)
+    tags = data.eval_tags(results)
+    if tags:
+        st.subheader("Accuracy by kind of case")
+        st.dataframe(tags, hide_index=True)
+    for mode in ("mock", "live"):
+        wrong = [i for i in (results.get(mode) or {}).get("items", []) if not i.get("ok")]
+        if wrong:
+            with st.expander(f"Wrong or missing answers ({mode}): {len(wrong)}"):
+                st.dataframe([{
+                    "set": i["set"], "case": i.get("case"), "exception": i.get("exception_id"),
+                    "expected": i["expected_category"], "answered": i.get("answer_category"),
+                    "flags": ", ".join(i.get("flags") or []), "problems": "; ".join(i.get("problems") or []),
+                } for i in wrong], hide_index=True)
+
+
+PAGE_FUNCTIONS = {PAGE_DASHBOARD: page_dashboard, PAGE_QUEUE: page_queue, PAGE_DETAIL: page_detail, PAGE_HELD: page_held,
+                  PAGE_EVAL: page_eval}
 
 
 # ---------------------------------------------------------------------------- entry point
@@ -405,10 +460,11 @@ def main(root: Path) -> None:
         st.sidebar.divider()
         st.sidebar.caption(f"Model mode: {settings.llm_mode}   |   MCP mode: {settings.mcp_mode}")
         spend = data.live_spend(conn)
+        eval_usd = data.eval_spend(root)
         budget = float(settings.llm_budget_usd or 0)
-        st.sidebar.caption(f"Live model spend: ${spend['usd']:.4f} of ${budget:.2f} ({spend['runs']} calls)")
+        st.sidebar.caption(f"Live model spend: ${spend['usd']:.4f} app + ${eval_usd:.4f} evaluation, of ${budget:.2f}")
         if budget > 0:
-            st.sidebar.progress(min(1.0, spend["usd"] / budget))
+            st.sidebar.progress(min(1.0, (spend["usd"] + eval_usd) / budget))
         if settings.llm_mode == "mock":
             st.sidebar.info("Mock model: a rule-based baseline, not an AI.")
 
