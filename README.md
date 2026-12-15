@@ -39,5 +39,5 @@ See [docs/demo_script.md](docs/demo_script.md).
 - Model confidence is not calibrated: wrong answers came with 0.88 to 0.96.
 - Prompt v2.0 results are on the development set, not evidence of generalisation. There is no holdout set.
 - The reviewer name identifies a user; it does not authenticate them.
-- The Railway MCP deployment is not verified end to end. `MCP_MODE=local` works.
+- Remote MCP server verified on 15 Dec 2026 (health, auth, tool list). The app runs in local mode by default.
 - The catalog has no category for "nets to zero but too many documents".
