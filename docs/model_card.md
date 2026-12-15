@@ -65,3 +65,18 @@ If real postings were used, line texts may contain personal data that would be s
 
 Prompts are files that are only added (`exception_analysis_v1.md`, `exception_analysis_v2.md`); the version is stored with each call.
 The app keeps v1 until the owner switches `prompt_version`. Evaluation can try another prompt with `--prompt`.
+
+<!-- day15-update -->
+## Update after Day 14 (17 saved runs, synthetic data, 12 hard and 15 baseline cases)
+
+| Setting | Full runs | Hard (of 12) | Baseline (of 15) |
+|---|---|---|---|
+| Live, prompt v2.0 | 3 | 12 every run | 15 every run |
+| Live, prompt v1.0 with code fixes | 3 | 11, 12, 11 | 12, 11, 11 |
+| Mock (rule-based, not an AI) | 5 | 9 | 15 |
+
+- One v1.0 run had 26 of 27 valid answers (a rationale had 61 words).
+- CATEGORY_NOT_SUPPORTED_BY_LINES flagged 3 of the 5 wrong answers in the last v1.0 run.
+  Its false-positive rate on correct answers is not yet measured.
+- Caveat: v2.0 rules were written after looking at these failures, so this is a
+  development-set result. Baseline means agreement with the rule engine's hint, not truth.

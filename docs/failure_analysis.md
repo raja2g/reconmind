@@ -36,3 +36,18 @@ throwaway evaluation database (they differ from the demo database). The numbers 
 - Approving an E01 re-checks in Python that the lines are still open, in one currency, and net to exactly zero; otherwise nothing is cleared.
 - Flags tell the SME where to look; serious flags halve the triage score. The model's raw answer is always kept next to the checked one.
 - Cost is limited by a budget guard and, for evaluation, a per-run cap that is verified before the run starts.
+
+<!-- day15-update -->
+## Update after Day 14 (17 saved runs, synthetic data, 12 hard and 15 baseline cases)
+
+| Setting | Full runs | Hard (of 12) | Baseline (of 15) |
+|---|---|---|---|
+| Live, prompt v2.0 | 3 | 12 every run | 15 every run |
+| Live, prompt v1.0 with code fixes | 3 | 11, 12, 11 | 12, 11, 11 |
+| Mock (rule-based, not an AI) | 5 | 9 | 15 |
+
+- One v1.0 run had 26 of 27 valid answers (a rationale had 61 words).
+- CATEGORY_NOT_SUPPORTED_BY_LINES flagged 3 of the 5 wrong answers in the last v1.0 run.
+  Its false-positive rate on correct answers is not yet measured.
+- Caveat: v2.0 rules were written after looking at these failures, so this is a
+  development-set result. Baseline means agreement with the rule engine's hint, not truth.
