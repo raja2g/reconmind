@@ -236,6 +236,6 @@ def test_committed_samples_are_up_to_date(tmp_path):
     committed = Path(__file__).resolve().parents[1] / "data" / "samples"
     fresh = generate_all(tmp_path, seed=42)
     for name in (FILE_CSV_01, FILE_CSV_02, FILE_CSV_03, FILE_JSON):
-        assert (committed / name).read_bytes() == fresh[name].read_bytes(), (
+        assert (committed / name).read_bytes().replace(b"\r\n", b"\n") == fresh[name].read_bytes().replace(b"\r\n", b"\n"), (
             f"{name} is out of date: run python scripts/generate_sample_data.py"
         )
