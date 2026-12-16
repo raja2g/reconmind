@@ -1,4 +1,4 @@
-"""Check a deployed MCP server end to end.
+r"""Check a deployed MCP server end to end.
 
 Usage (PowerShell, from the repo root, with .env holding MCP_SERVER_URL and MCP_AUTH_TOKEN):
     python scripts/mcp_remote_check.py

@@ -179,9 +179,9 @@ def test_pairing_is_exact_even_for_large_amounts():
 
 def test_random_groups_keep_the_matcher_invariants():
     rng = random.Random(1234)
-    for case in range(300):
+    for _case in range(300):
         lines = []
-        expected_pairs = 0
+        
         for k in range(rng.randint(1, 6)):
             amount = rng.randint(1, 500) * 100 + rng.choice([0, 0, 25])
             lines.append(_line(f"L{k}", amount=-amount, month=rng.randint(1, 12)))

@@ -82,8 +82,9 @@ def _source_file(source: object) -> str:
 
 
 def no_rule_hint(agent_input: Any) -> bool:
-    """True when the rule engine could not suggest any category for this exception (the input has an exception section
-    and it carries no suggested_category).
+    """True when the rule engine could not suggest any category for this exception. 
+    
+    The input has an exception section and it carries no suggested_category.
     """
     exception = agent_input.get("exception") if isinstance(agent_input, dict) else None
     return isinstance(exception, dict) and not exception.get("suggested_category")

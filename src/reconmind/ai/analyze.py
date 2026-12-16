@@ -217,10 +217,10 @@ def analyze_exception(
         def log(status: str, response_text: str, tokens: tuple[int, int] = (0, 0),
                 cost: Decimal = Decimal(0), latency: int = 0, mode: str = config.llm_mode) -> None:
             outcome.run_ids.append(record_agent_run(
-                conn, exception_id=exception_id, attempt=attempt,
+                conn, exception_id=exception_id, attempt=attempt, # noqa: B023
                 prompt_version=config.prompt_version, model=config.model, llm_mode=mode,
                 tokens_in=tokens[0], tokens_out=tokens[1], cost_usd=cost, latency_ms=latency,
-                outcome=status, input_text=user, output_text=response_text))
+                outcome=status, input_text=user, output_text=response_text)) # noqa: B023
 
         if guard is not None and price is not None:
             try:

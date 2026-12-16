@@ -95,7 +95,7 @@ def format_variation(results: list[dict[str, Any]]) -> str:
     ]
     cost = sum(float(r.get("cost_usd") or 0) for r in results)
     flipped = {}
-    for index, result in enumerate(results):
+    for _index, result in enumerate(results):
         for item in result["items"]:
             key = (item.get("case") or "baseline", item.get("exception_id"))
             flipped.setdefault(key, []).append(bool(item.get("ok")))

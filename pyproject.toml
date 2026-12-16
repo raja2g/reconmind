@@ -29,10 +29,12 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["E501", "D101", "D102", "D103", "D107"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D"]
+"tests/*" = ["D", "E702", "E741"]
 "src/reconmind/synthetic/scenarios.py" = ["E501"]  # data definitions have long literals
+"scripts/review_cli.py" = ["E702"]

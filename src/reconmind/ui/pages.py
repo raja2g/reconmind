@@ -160,7 +160,7 @@ def page_queue(ctx: Ctx) -> None:
     st.header("Exception queue")
     counts = data.status_counts(ctx.conn)
     shown = ("AWAITING_SME", "NEW", "INFO_REQUESTED", "ERROR")
-    for column, status in zip(st.columns(len(shown)), shown):
+    for column, status in zip(st.columns(len(shown)), shown, strict=False):
         column.metric(status.replace("_", " ").title(), counts.get(status, 0))
     status = st.selectbox("Show exceptions that are", list(data.STATUS_ORDER), key="queue_status")
     rows = data.queue_rows(ctx.conn, status)
