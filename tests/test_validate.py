@@ -7,7 +7,12 @@ from pathlib import Path
 from reconmind.db.connection import connect, init_db
 from reconmind.db.seed import seed_config
 from reconmind.ingest.readers import RawTable
-from reconmind.ingest.validate import MAX_ERRORS_KEPT, classify_status, load_import_config, validate_table
+from reconmind.ingest.validate import (
+    MAX_ERRORS_KEPT,
+    classify_status,
+    load_import_config,
+    validate_table,
+)
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
 

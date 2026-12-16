@@ -1,7 +1,6 @@
 """Tests for reconmind.mcp_server.tools: the three tools and the invoke wrapper."""
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 

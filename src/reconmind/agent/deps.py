@@ -1,8 +1,9 @@
 """Everything the agent nodes need from the outside, in one place (and easy to fake in tests)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 MAX_TOOL_CALLS = 4
 MIN_CONFIDENCE = 0.5

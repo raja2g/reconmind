@@ -1,12 +1,12 @@
 """Generate docs/evaluation_report.md from the saved evaluation runs in data/eval/run_*.json.
 
-    python scripts/make_report.py
+python scripts/make_report.py
 """
 from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def main() -> int:
         return 1
     target = ROOT / "docs" / "evaluation_report.md"
     target.parent.mkdir(exist_ok=True)
-    target.write_text(build_report(runs, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")), encoding="utf-8")
+    target.write_text(build_report(runs, datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")), encoding="utf-8")
     print(f"wrote {target} from {len(runs)} run(s)")
     return 0
 

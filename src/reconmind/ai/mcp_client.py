@@ -182,7 +182,7 @@ class McpToolClient:
             raise McpClientError("MCP mode 'remote' needs a server URL and a token")
 
     @classmethod
-    def from_settings(cls, settings: Any, timeout: float | None = None) -> "McpToolClient":
+    def from_settings(cls, settings: Any, timeout: float | None = None) -> McpToolClient:
         token = getattr(settings, "mcp_token", None)
         token_text = token.reveal() if hasattr(token, "reveal") else (token or "")
         return cls(

@@ -35,8 +35,8 @@ def _part(summary: dict[str, Any], key: str) -> str:
     return f"{part['ok']}/{part['total']}"
 
 
-def group_full_runs(runs: list[dict[str, Any]]) -> "OrderedDict[str, list[dict[str, Any]]]":
-    groups: "OrderedDict[str, list[dict[str, Any]]]" = OrderedDict()
+def group_full_runs(runs: list[dict[str, Any]]) -> OrderedDict[str, list[dict[str, Any]]]:
+    groups: OrderedDict[str, list[dict[str, Any]]] = OrderedDict()
     for run in sorted(runs, key=lambda r: r.get("created_at") or ""):
         if not run.get("partial"):
             groups.setdefault(label(run), []).append(run)
@@ -85,7 +85,7 @@ def build_report(runs: list[dict[str, Any]], generated: str) -> str:
     out += ["## 4. Hard cases, per setting", ""]
     if groups:
         names = list(groups)
-        cases: "OrderedDict[tuple, dict[str, Any]]" = OrderedDict()
+        cases: OrderedDict[tuple, dict[str, Any]] = OrderedDict()
         for name in names:
             for run in groups[name]:
                 for item in run["items"]:

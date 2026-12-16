@@ -21,7 +21,7 @@ import sys
 
 from reconmind.logging_setup import configure_logging
 from reconmind.mcp_server.config import ServerConfig, ServerConfigError
-from reconmind.mcp_server.embeddings import EmbeddingError, TfidfEmbedder, OpenAIEmbedder
+from reconmind.mcp_server.embeddings import EmbeddingError, OpenAIEmbedder, TfidfEmbedder
 from reconmind.mcp_server.rag import build_index
 
 logger = logging.getLogger(__name__)

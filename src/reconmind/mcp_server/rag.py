@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reconmind.mcp_server.embeddings import Embedder, EmbeddingError, build_embedder
+from reconmind.mcp_server.embeddings import Embedder, build_embedder
 from reconmind.mcp_server.kb import Chunk, load_chunks
 from reconmind.mcp_server.vector_store import SimpleVectorStore
 

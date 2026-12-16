@@ -10,9 +10,10 @@ import os
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from reconmind.evaluation import golden as golden_module
 from reconmind.evaluation.scoring import format_report, score_item, summarise
@@ -113,7 +114,7 @@ def evaluate(conn, golden: dict[str, Any], run_agent_fn: Callable[..., dict[str,
 
 def save_result(result: dict[str, Any], results_dir: Path) -> Path:
     results_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     path = results_dir / f"run_{result['mode']}_{stamp}.json"
     text = json.dumps(result, indent=2, default=str)
     path.write_text(text, encoding="utf-8")
@@ -180,7 +181,7 @@ def run_evaluation(root: Path, mode: str, budget_usd: float = DEFAULT_BUDGET_USD
     result = {
         "mode": mode, "model": settings.llm_model if mode == "live" else "mock (rule-based baseline)",
         "prompt_version": getattr(deps.config, "prompt_version", None),
-        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ"), "golden_version": golden.get("version"),
+        "created_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%SZ"), "golden_version": golden.get("version"),
         "budget_cap_usd": budget_usd if mode == "live" else 0, "items": items, "summary": summarise(items),
         "partial": bool(only_cases), "cases": sorted(only_cases) if only_cases else None,
     }

@@ -10,15 +10,22 @@ when the cap was reached, because it checks the answer rather than gathering fac
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from decimal import Decimal
-from typing import Any, Callable
+from typing import Any
 
 from reconmind.agent import guards
 from reconmind.agent.deps import AgentDeps
 from reconmind.agent.enrich import EnrichedLLM
 from reconmind.agent.state import (
-    ROUTE_BUDGET, ROUTE_ERROR, ROUTE_NOT_FOUND, ROUTE_SME,
-    STATUS_BUDGET_STOP, STATUS_ERROR, STATUS_NOT_FOUND, STATUS_SUCCESS,
+    ROUTE_BUDGET,
+    ROUTE_ERROR,
+    ROUTE_NOT_FOUND,
+    ROUTE_SME,
+    STATUS_BUDGET_STOP,
+    STATUS_ERROR,
+    STATUS_NOT_FOUND,
+    STATUS_SUCCESS,
 )
 
 CATEGORY_CODE = re.compile(r"^E(0[1-9]|10)$")

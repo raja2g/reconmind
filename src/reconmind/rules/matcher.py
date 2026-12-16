@@ -31,6 +31,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+from reconmind.rules.matcher_support import period_index, text_period
 from reconmind.rules.model import (
     FLAG_MIXED_CURRENCY,
     FLAG_NETTING_SKIPPED,
@@ -47,7 +48,6 @@ from reconmind.rules.model import (
     Match,
     Unit,
 )
-from reconmind.rules.matcher_support import period_index, text_period
 from reconmind.rules.netting import net_units
 from reconmind.rules.scope import assert_same_scope, group_lines
 
