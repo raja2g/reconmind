@@ -54,7 +54,7 @@ cost are in `docs/evaluation_report.md`. Failure patterns and how to trace them 
 - The catalog has no category for "nets to zero but too many documents to match automatically".
 - The baseline labels are the rule engine's hints, not independent truth.
 - Prices in `config/llm_prices.yaml` must be verified by the owner; observed cost was about $0.0024 per exception.
-- The hosted MCP server was not verified end to end (network filter); the same code runs locally.
+- The hosted MCP server was verified on 15 Dec 2026 from a personal network (health 200, /mcp without a token 401, tool list with token OK). The company network blocks the host, so the office laptop uses `MCP_MODE=local`; the same code runs in both modes.
 
 ## Risks
 
@@ -64,10 +64,10 @@ If real postings were used, line texts may contain personal data that would be s
 ## Versioning
 
 Prompts are files that are only added (`exception_analysis_v1.md`, `exception_analysis_v2.md`); the version is stored with each call.
-The app keeps v1 until the owner switches `prompt_version`. Evaluation can try another prompt with `--prompt`.
+The app uses v2.0 since decision D15 (15 Dec 2026); v1.0 stays available for rollback by setting `prompt_version`. Evaluation can try another prompt with `--prompt`. v2.0 is a development-set result with no holdout.
 
 <!-- day15-update -->
-## Update after Day 14 (17 saved runs, synthetic data, 12 hard and 15 baseline cases)
+## Update after Day 14 (saved runs, synthetic data, 12 hard and 15 baseline cases)
 
 | Setting | Full runs | Hard (of 12) | Baseline (of 15) |
 |---|---|---|---|
@@ -77,6 +77,6 @@ The app keeps v1 until the owner switches `prompt_version`. Evaluation can try a
 
 - One v1.0 run had 26 of 27 valid answers (a rationale had 61 words).
 - CATEGORY_NOT_SUPPORTED_BY_LINES flagged 3 of the 5 wrong answers in the last v1.0 run.
-  Its false-positive rate on correct answers is not yet measured.
+  Across the saved live runs it flagged 0 correct answers (scripts/check_guard_fp.py, 15 Dec 2026); the sample is small and the cases were used for tuning.
 - Caveat: v2.0 rules were written after looking at these failures, so this is a
   development-set result. Baseline means agreement with the rule engine's hint, not truth.

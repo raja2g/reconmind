@@ -33,6 +33,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+<<<<<<< HEAD
 `pip install -e .` installs the `reconmind` package from `src/`. Without it every script fails with `ModuleNotFoundError: No module named 'reconmind'`.
 
 If PowerShell refuses to run the activation script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
@@ -145,6 +146,15 @@ Repository layout:
 - The current prompt (v2.0) was tuned on the evaluation cases. There is no holdout set, so 12/12 and 15/15 are development-set results.
 - Model confidence is not calibrated (wrong answers came with 0.88 to 0.96).
 - "Baseline" accuracy means agreement with the rule engine's hint, not independent truth.
+=======
+## Limits
+- Synthetic data only.
+- The AI never clears or writes to the ledger; every AI-classified exception needs an SME decision.
+- Model confidence is not calibrated: wrong answers came with 0.88 to 0.96.
+- Prompt v2.0 results are on the development set, not evidence of generalisation. There is no holdout set.
+- The reviewer name identifies a user; it does not authenticate them.
+- Remote MCP server verified on 15 Dec 2026 (health, auth, tool list). The app runs in local mode by default.
+>>>>>>> 346d9c89e61c06e65efa775ed88f6f6693e81fb2
 - The catalog has no category for "nets to zero but too many documents".
 - The reviewer name identifies a user; it does not authenticate them.
 
