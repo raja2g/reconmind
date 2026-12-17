@@ -82,7 +82,7 @@ def _source_file(source: object) -> str:
 
 
 def no_rule_hint(agent_input: Any) -> bool:
-    """True when the rule engine could not suggest any category for this exception. 
+    """True when the rule engine could not suggest any category for this exception.
     
     The input has an exception section and it carries no suggested_category.
     """

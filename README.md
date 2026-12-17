@@ -33,7 +33,6 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-<<<<<<< HEAD
 `pip install -e .` installs the `reconmind` package from `src/`. Without it every script fails with `ModuleNotFoundError: No module named 'reconmind'`.
 
 If PowerShell refuses to run the activation script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
@@ -97,17 +96,14 @@ pytest
 
 Expected: **570 passed** (about one minute). Tests use the mock model and need no network or key.
 
-Fresh-clone check (clones the committed repository into a temp folder and runs install, seed, import, reconcile and pytest): `python scripts/clean_clone_test.py`.
-
 ## 7. Evaluation
 
 ```powershell
 python scripts/run_eval.py          # see --help; live runs cost money
 python scripts/make_report.py       # writes docs/evaluation_report.md
-python scripts/check_guard_fp.py    # guard flags against correct and wrong answers
 ```
 
-Results, model card and failure analysis: [docs/evaluation_report.md](docs/evaluation_report.md), [docs/model_card.md](docs/model_card.md), [docs/failure_analysis.md](docs/failure_analysis.md). The demo deck is `docs/ReconMind_AI_Demo.pptx`.
+Results, model card and failure analysis: [docs/evaluation_report.md](docs/evaluation_report.md), [docs/model_card.md](docs/model_card.md), [docs/failure_analysis.md](docs/failure_analysis.md). The demo deck is `docs/Reconmind_Demo.pptx`.
 
 ## 8. Architecture
 
@@ -146,16 +142,8 @@ Repository layout:
 - The current prompt (v2.0) was tuned on the evaluation cases. There is no holdout set, so 12/12 and 15/15 are development-set results.
 - Model confidence is not calibrated (wrong answers came with 0.88 to 0.96).
 - "Baseline" accuracy means agreement with the rule engine's hint, not independent truth.
-=======
-## Limits
-- Synthetic data only.
-- The AI never clears or writes to the ledger; every AI-classified exception needs an SME decision.
-- Model confidence is not calibrated: wrong answers came with 0.88 to 0.96.
-- Prompt v2.0 results are on the development set, not evidence of generalisation. There is no holdout set.
-- The reviewer name identifies a user; it does not authenticate them.
-- Remote MCP server verified on 15 Dec 2026 (health, auth, tool list). The app runs in local mode by default.
->>>>>>> 346d9c89e61c06e65efa775ed88f6f6693e81fb2
 - The catalog has no category for "nets to zero but too many documents".
+- Multi-document (E02) clearing is not implemented; those cases are resolved by a person in SAP and confirmed by the next import.
 - The reviewer name identifies a user; it does not authenticate them.
 
 ## 11. Troubleshooting

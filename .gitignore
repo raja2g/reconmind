@@ -31,12 +31,7 @@ chroma/
 .vscode/
 .idea/
 .DS_Store
-
-HANDOVER.md
-docs/day10_probe.txt
-apply_day10.py
-apply_day9.py
-probe_day10.py
+check_match_groups.py
 src/reconmind/ai/mcp_client.py.bak_day10
 src/reconmind/settings.py.bak_day10
 tests/test_mcp_client.py.bak_day10
@@ -46,22 +41,7 @@ day10b_probe.txt
 docs/day10b_probe.txt
 scripts/probe_day10b.py
 scripts/show_last_run.py
-src/reconmind/agent/guards.py.bak_day10
-scripts/apply_rules_fix1.py
-src/reconmind/rules/cross_assignment.py.bak_rules1
-apply_day11.py
+
 data/uploads/
 *.bak_day*
 
-apply_day*.py
-apply_rules_fix*.py
-check_match_groups.py
-docs/HANDOVER 14b.md
-docs/HANDOVER14.md
-docs/HANDOVER.md
-docs/HANDOVER 14b.md
-HANDOVER*.md
-docs/HANDOVER*.md
-docsapply_day8_fix.py
-docs/HANDOVER14.md
-docs/PROJECT_STATE.md

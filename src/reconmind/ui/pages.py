@@ -16,7 +16,7 @@ PAGE_DASHBOARD = "1. Import and dashboard"
 PAGE_QUEUE = "2. Exception queue"
 PAGE_DETAIL = "3. Exception detail and decision"
 PAGE_HELD = "4. Held lines and audit"
-PAGE_EVAL = "5. Evaluation and cost"
+PAGE_EVAL = "5. Cost"
 PAGES = (PAGE_DASHBOARD, PAGE_QUEUE, PAGE_DETAIL, PAGE_HELD, PAGE_EVAL)
 
 FLAG_HELP = {
@@ -99,19 +99,38 @@ def _summarise(results: list[tuple[int, str, dict[str, Any]]]) -> str:
         parts.append(f"{exception_id}: {outcome} {extra}".strip())
     return "; ".join(parts) if parts else "nothing to analyse"
 
+def reconcile_message(summary: dict) -> str:
+    cleared = summary.get("rows_cleared", 0)
+    created = summary.get("exceptions_created", 0)
+    waiting = summary.get("exceptions_unchanged", 0) + summary.get("exceptions_revised", 0)
+    if not cleared and not created:
+        return f"Nothing new to match. {waiting} exceptions are still waiting for review."
+    return f"{cleared} lines cleared automatically. New exceptions needing review: {created}."
+
+def category_reference(root) -> list[dict]:
+    import yaml
+    path = Path(root) / "config" / "exception_catalog.yaml"
+    items = yaml.safe_load(path.read_text(encoding="utf-8")).get("catalog", [])
+    return [{"code": i["code"], "meaning": i.get("name", ""), "typical signs": i.get("signals", "")} for i in items]
+
 
 # ---------------------------------------------------------------------------- 1. import and dashboard
 def page_dashboard(ctx: Ctx) -> None:
     st.header("Import and dashboard")
     d = data.dashboard(ctx.conn)
     columns = st.columns(5)
-    columns[0].metric("Open lines", d["lines"].get("OPEN", 0))
-    columns[1].metric("Cleared lines", d["lines"].get("CLEARED", 0))
-    columns[2].metric("Held lines", d["lines"].get("HELD", 0))
-    columns[3].metric("Out of scope", d["lines"].get("OUT_OF_SCOPE", 0))
-    columns[4].metric("Waiting for the SME", d["exceptions_by_status"].get("AWAITING_SME", 0))
-    st.caption(f"Repeat rows (stored again, flagged, ignored by matching): {d['repeats']}")
-
+    columns[0].metric("To be matched", d["lines"].get("OPEN", 0))
+    columns[1].metric("Cleared", d["lines"].get("CLEARED", 0))
+    columns[2].metric("On hold", d["lines"].get("HELD", 0))
+    columns[3].metric("Not in scope", d["lines"].get("OUT_OF_SCOPE", 0))
+    columns[4].metric("Waiting for review", d["exceptions_by_status"].get("AWAITING_SME", 0))
+    st.caption("To be matched: open lines the rules have not cleared. Cleared: matched by the rules, "
+               "cleared in SAP, or approved by a person. On hold: blocked in SAP, a person decides. "
+               "Not in scope: company or account not covered. "
+               f"Repeated rows ignored: {d['repeats']}.")
+    total = sum(d["lines"].get(k, 0) for k in ("OPEN", "CLEARED", "HELD", "OUT_OF_SCOPE"))
+    st.caption(f"These four boxes add up to all {total} lines in the file. "
+               "'Waiting for review' counts exceptions (groups of lines), not lines.")
     st.subheader("Import a file")
     upload = st.file_uploader("SAP FBL3N export (CSV or Excel)", type=["csv", "xlsx", "xls"], key="upload")
     run_after = st.checkbox("Run the reconciliation after the import", value=True, key="reconcile_after")
@@ -127,11 +146,11 @@ def page_dashboard(ctx: Ctx) -> None:
                 summary = pipeline.reconcile(ctx.conn)
                 message += (f" Reconciliation run {summary.get('run_id', '?')}: {summary.get('rows_cleared', '?')} rows "
                             f"cleared, {summary.get('exceptions_created', '?')} exceptions created.")
-            flash("success", message)
+            flash("success", reconcile_message(summary))
         st.rerun()
     if st.button("Run the reconciliation now", key="reconcile_btn"):
         summary = pipeline.reconcile(ctx.conn)
-        flash("success", f"Reconciliation run {summary.get('run_id', '?')}: {summary}")
+        flash("success", reconcile_message(summary))
         st.rerun()
     if st.session_state.get("import_log"):
         with st.expander("Import log"):
@@ -146,14 +165,19 @@ def page_dashboard(ctx: Ctx) -> None:
         st.caption("Unresolved exceptions by category")
         _bar(d["unresolved_by_category"])
     with right:
-        st.caption("Cleared lines by who cleared them")
-        _bar(d["cleared_by"])
+        st.caption("Who cleared the lines")
+        names = {"SOURCE": "Already cleared in SAP", "RULE_ENGINE": "Matched by the rules",
+                 "SME": "Approved by a person"}
+        cleared = {names.get(key, key): int(value) for key, value in d["cleared_by"].items()}
+        _bar(cleared)
     st.caption("SOURCE = already cleared in SAP (CLR). RULE_ENGINE = matched by the Python rules. SME = cleared by a person here.")
     batches = data.recent_batches(ctx.conn)
     if batches:
         st.subheader("Recent imports")
         st.dataframe(batches, hide_index=True)
-
+    if ctx.root:
+        with st.expander("What do E01 to E10 mean? (quick reference)"):
+            st.dataframe(category_reference(ctx.root), hide_index=True)
 
 # ---------------------------------------------------------------------------- 2. queue
 def page_queue(ctx: Ctx) -> None:
@@ -379,55 +403,33 @@ def page_held(ctx: Ctx) -> None:
 
 # ---------------------------------------------------------------------------- 5. evaluation and cost
 def page_eval(ctx: Ctx) -> None:
-    st.header("Evaluation and cost")
-    st.caption("Hard cases are built so that the right answer is not simply the rule engine's hint. The baseline set is the "
-               "sample exceptions, where the expected answer is the rule engine's own hint, so it mostly shows that the "
-               "agent follows the rules.")
+    st.header("Cost")
+    st.caption("What the AI has cost so far, against the budget. The total includes evaluation runs.")
     app_usd = data.live_spend(ctx.conn)["usd"]
     eval_usd = data.eval_spend(ctx.root) if ctx.root else 0.0
     budget = float(ctx.settings.llm_budget_usd or 0)
-    columns = st.columns(4)
-    columns[0].metric("Spent by the app (live)", f"${app_usd:.4f}")
-    columns[1].metric("Spent by evaluation runs", f"${eval_usd:.4f}")
-    columns[2].metric("Budget", f"${budget:.2f}")
-    columns[3].metric("Left", f"${max(0.0, budget - app_usd - eval_usd):.4f}")
-    results = data.eval_results(ctx.root) if ctx.root else {}
-    if not results:
-        st.info("No evaluation has been run yet. Run one in a terminal:")
-        st.code("python scripts/run_eval.py --mode mock\npython scripts/run_eval.py --mode live --yes")
-        return
-    for mode in ("mock", "live"):
-        result = results.get(mode)
-        if not result:
+    spent = app_usd + eval_usd
+    columns = st.columns(3)
+    columns[0].metric("Total spent", f"${spent:.2f}")
+    columns[1].metric("Budget", f"${budget:.2f}")
+    columns[2].metric("Remaining", f"${max(0.0, budget - spent):.2f}")
+    st.caption(f"Of the total, ${app_usd:.2f} is this app's calls (listed below) and "
+               f"${eval_usd:.2f} is earlier evaluation runs.")
+    st.subheader("Cost history")
+    total = 0.0
+    history = []
+    for row in ctx.conn.execute("SELECT id, exception_id, llm_mode, cost_usd FROM agent_runs ORDER BY id"):
+        cost = float(row["cost_usd"] or 0)
+        if cost <= 0:
             continue
-        summary = result["summary"]
-        st.subheader(f"{mode.title()} model")
-        cols = st.columns(4)
-        cols[0].metric("Hard cases right", f"{summary['hard']['ok']} of {summary['hard']['total']}")
-        cols[1].metric("Baseline right", f"{summary['baseline']['ok']} of {summary['baseline']['total']}")
-        cols[2].metric("Valid answers", f"{summary['valid_outputs']['ok']} of {summary['valid_outputs']['total']}")
-        cols[3].metric("Cost of this run", f"${summary['cost_usd']:.4f}")
-        st.caption(f"Model: {result.get('model')}   |   prompt {result.get('prompt_version') or 'unknown'}"
-                   f"   |   run {result.get('created_at')}" + ("   |   partial run" if result.get("partial") else ""))
-        if mode == "mock":
-            st.caption("The mock is a rule-based baseline, not an AI. It shows what the rules alone would answer.")
-    st.subheader("Hard cases side by side")
-    st.dataframe(data.eval_compare(results), hide_index=True)
-    tags = data.eval_tags(results)
-    if tags:
-        st.subheader("Accuracy by kind of case")
-        st.dataframe(tags, hide_index=True)
-    for mode in ("mock", "live"):
-        wrong = [i for i in (results.get(mode) or {}).get("items", []) if not i.get("ok")]
-        if wrong:
-            with st.expander(f"Wrong or missing answers ({mode}): {len(wrong)}"):
-                st.dataframe([{
-                    "set": i["set"], "case": i.get("case"), "exception": i.get("exception_id"),
-                    "expected": i["expected_category"], "answered": i.get("answer_category"),
-                    "flags": ", ".join(i.get("flags") or []), "problems": "; ".join(i.get("problems") or []),
-                    "the model's reasoning": (i.get("rationale") or "")[:300],
-                } for i in wrong], hide_index=True)
-
+        total += cost
+        history.append({"call": row["id"], "exception": row["exception_id"], "mode": row["llm_mode"],
+                        "cost (USD)": round(cost, 4), "running total (USD)": round(total, 4)})
+    if not history:
+        st.info("No paid AI calls yet.")
+        return
+    st.line_chart([h["running total (USD)"] for h in history])
+    st.dataframe(history, hide_index=True)
 
 PAGE_FUNCTIONS = {PAGE_DASHBOARD: page_dashboard, PAGE_QUEUE: page_queue, PAGE_DETAIL: page_detail, PAGE_HELD: page_held,
                   PAGE_EVAL: page_eval}

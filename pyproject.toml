@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "reconmind"
 version = "0.1.0"
-description = "Explainable multi-agent financial reconciliation with RAG and MCP (IIT Patna capstone)"
+description = "Explainable financial reconciliation with a LangGraph agent, RAG over policy documents, MCP tools, validated output and human approval."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dynamic = ["dependencies"]

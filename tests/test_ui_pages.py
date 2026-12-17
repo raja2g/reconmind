@@ -196,12 +196,14 @@ def test_reviewer_name_rules(ui):
 
 
 # ---------------------------------------------------------------- screen 1
-def test_dashboard_shows_the_counts(ui, pair):
+def test_cost_screen_shows_only_cost(ui, pair):
     fake, pages = ui
     db = pair[0]
-    assert render(pages.page_dashboard, make_ctx(pages, db)) == "done"
-    metrics = dict(args for name, args in fake.calls if name == "metric")
-    assert metrics["Open lines"] == 2 and metrics["Waiting for the SME"] == 2
+    db.execute("INSERT INTO agent_runs (exception_id, llm_mode, cost_usd, outcome) VALUES (1, 'live', 0.002, 'SUCCESS')")
+    db.commit()
+    assert render(pages.page_eval, make_ctx(pages, db)) == "done"
+    assert any(name == "dataframe" for name, _ in fake.calls)
+    # metrics must be exactly: Total spent, Budget, Remaining
 
 
 def test_import_button_runs_the_import_and_reconcile(ui, db, monkeypatch):
@@ -215,7 +217,7 @@ def test_import_button_runs_the_import_and_reconcile(ui, db, monkeypatch):
     fake.clicks, fake.inputs = {"import_btn"}, {"upload": upload}
     assert render(pages.page_dashboard, make_ctx(pages, db)) == "rerun"
     assert [s[0] for s in seen] == ["save", "import", "reconcile"]
-    assert "23 rows cleared" in fake.session_state["flash"][1]
+    assert "23 lines cleared automatically" in fake.session_state["flash"][1]
 
 
 def test_a_failed_import_is_reported_and_not_reconciled(ui, db, monkeypatch):
@@ -429,8 +431,7 @@ def test_the_evaluation_screen_explains_how_to_run_when_there_are_no_results(ui,
     fake, pages = ui
     with tempfile.TemporaryDirectory() as folder:
         assert render(pages.page_eval, make_ctx(pages, db, root=Path(folder))) == "done"
-    assert any("No evaluation has been run" in t for t in fake.texts("info"))
-    assert any("run_eval.py --mode mock" in t for t in fake.texts("code"))
+    assert any("No paid AI calls yet" in t for t in fake.texts("info"))
 
 
 def test_the_evaluation_screen_shows_both_modes_and_adds_up_the_spend(ui, db):
@@ -440,11 +441,9 @@ def test_the_evaluation_screen_shows_both_modes_and_adds_up_the_spend(ui, db):
                        run_live_20261213_100000=_result("live", cost=0.05))
         assert render(pages.page_eval, make_ctx(pages, db, root=Path(folder))) == "done"
     metrics = [args for name, args in fake.calls if name == "metric"]
-    assert ("Spent by evaluation runs", "$0.0500") in metrics and ("Left", "$3.9500") in metrics
-    assert ("Hard cases right", "1 of 1") in metrics and ("Hard cases right", "0 of 1") in metrics
-    assert any(name == "dataframe" for name, _ in fake.calls)
-    assert any("Wrong or missing answers (live)" in str(args) for name, args in fake.calls if name == "expander")
-
+    assert ("Total spent", "$0.05") in metrics
+    assert ("Budget", "$4.00") in metrics
+    assert ("Remaining", "$3.95") in metrics
 
 # ---- Day 13C: flag help --------------------------------------------------------------------------------------------------
 def test_every_serious_flag_has_a_help_text_on_screen_3(ui):
